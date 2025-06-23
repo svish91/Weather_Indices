@@ -62,21 +62,16 @@ else: # DaymetV4
     end_date_nrp = "2023-12-31" 
 
     
-fpath_tmax = f'/Users/34v/Documents/{product}/tmax/'
-fpath_tmin = f'/Users/34v/Documents/{product}/tmin/'
-fpath_ppt = f'/Users/34v/Documents/{product}/ppt/'
+fpath_tmax = f'{product}/tmax/'
+fpath_tmin = f'{product}/tmin/'
+fpath_ppt = f'{product}/ppt/'
 
 # saving climate index to a path
-fpath_CI = f'/Users/34v/Documents/{product}/CI'
+fpath_CI = f'{product}/CI'
 # for taking seasonal means we need december of Daymet
-fpath_daymet = f'/Users/34v/Documents/DaymetV4/CI'
+fpath_daymet = f'DaymetV4/CI'
 # if reference period has to be used:
 ## reference period
-# start_date = "1995-01-01"
-# end_date = "2014-12-31"
-# ref_period_nm = '1995_2014'
-# ref_period_yr = slice('1995','2014')
-# the above reference period is changed 
 start_date = "1981-01-01"
 end_date = "2014-12-31"
 ref_period_nm = '1981_2014'
@@ -139,18 +134,6 @@ general_metainfo_refP = [#'--no_history',
 # %% [markdown]
 # ## DGDH
 
-# %%
-# for thr in range(26, 27):
-# # Construct the CDO command
-#     cdo_command = ['cdo', '-O', 'monsum',  # Monthly sum operation
-#         '-gtc,0',  # Greater than comparison
-#         '-abs',  # Absolute value
-#         f"-expr,DGDH{thr}=max(tmax-{thr},0)",  # Expression calculation
-#         fpath_tmax+f'{product}_{pfname_tmax}.nc',  # Input file
-#         f'{fpath_CI}/Monthly_Vars/DGDH{thr}_monthlycount.nc'.format(thr)  # Output file
-#     ]
-    
-#     subprocess.run(cdo_command, check=True)
 
 # %%
 for thr in range(26, 31):
@@ -2773,8 +2756,8 @@ f_seasonal_annual_vars(in_file_path = input_file,
 # # Define the input and output directory
 # input_P = f'{fpath_CI}/Preliminary_vars/PPT_monthlyavg_wUnitnDimreorder_{NRP}.nc'
 # input_PET = f'{fpath_CI}/Preliminary_vars/Monthly_wUnitnDimreorder_pet_thornthwaite.nc'
-# input_awc = f'/Users/34v/Documents/AWC/WebbRosenzweig_548/data/AWC_CONUS_wUnitnDimreorder_{product}.nc'
-# #f'/Users/34v/Documents/AWC/WebbRosenzweig_548/data/AWC_clipped_CONUS_{product}.nc'
+# input_awc = f'AWC/WebbRosenzweig_548/data/AWC_CONUS_wUnitnDimreorder_{product}.nc'
+# #f'AWC/WebbRosenzweig_548/data/AWC_clipped_CONUS_{product}.nc'
 # out_dir = f"{fpath_CI}/Monthly_Vars/PDSI"
 
 # # Ensure the output directory exists
