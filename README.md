@@ -1,4 +1,4 @@
-# Climate_Indices
+# Climate_Indices workflow
 
 # Preliminary Vars preparation
 ## Step 1
@@ -7,7 +7,8 @@ These files needs to be processed first before developing weather indices:
     output files:
      a) Tmean at daily, monthly, annual, and seasonal scale for entire period and for IPCC reference period 1995-2014.
      b) 90th and 10th percentile of Tmean for reference period
-   Code to use: f_tmean_vars_pv.py is the main function and to run it for multiple models use parallel_tmean_pv.py
+   
+   Code to use: preliminary_vars/f_tmean_vars_pv.py is the main function and to run it for multiple models use parallel_tmean_pv.py
    
 3. Tmin
    output files:
@@ -35,7 +36,10 @@ These files needs to be processed first before developing weather indices:
    Code to use: f_ppt_vars_pv.py is the main function and to run it for multiple models use parallel_tmax_pv.py
 
    
-9. Diurnal temperature range -- required Tmin and Tmax
+9. Diurnal temperature range -- requires Tmin and Tmax
+    Output: DTR at daily scale and 90th percentile of DTR
+   
+   Code to use: f_DTR_vars.py
     
 11. KBDI
    Key inputs required: 
