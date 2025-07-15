@@ -8,21 +8,21 @@ These files needs to be processed first before developing weather indices:
      a) Tmean at daily, monthly, annual, and seasonal scale for entire period and for IPCC reference period 1995-2014.
      b) 90th and 10th percentile of Tmean for reference period
    
-   Code to use: preliminary_vars/f_tmean_vars_pv.py is the main function and to run it for multiple models use parallel_tmean_pv.py
+   Code to use: preliminary_vars/f_tmean_vars_pv.py is the main function and to run it for multiple models use preliminary_vars/parallel_tmean_pv.py
    
 3. Tmin
    output files:
      a) Tmin at daily, monthly, annual, and seasonal scale for entire period.
      b) 90th and 10th percentile of Tmin using IPCC reference period 1995-2014.
 
-   Code to use: f_tmin_vars_pv.py is the main function and to run it for multiple models use parallel_tmin_pv.py
+   Code to use: preliminary_vars/f_tmin_vars_pv.py is the main function and to run it for multiple models use preliminary_vars/parallel_tmin_pv.py
 
 5. Tmax
    output files:
      a) Tmax at daily, monthly, annual, and seasonal scale for entire period.
      b) 90th and 10th percentile of Tmax using IPCC reference period 1995-2014.
 
-   Code to use: f_tmax_vars_pv.py is the main function and to run it for multiple models use parallel_tmax_pv.py
+   Code to use: preliminary_vars/f_tmax_vars_pv.py is the main function and to run it for multiple models use preliminary_vars/parallel_tmax_pv.py
 
 7. Precipitation
    input files: current version of code uses annual files 
@@ -33,34 +33,34 @@ These files needs to be processed first before developing weather indices:
      d) Monthly average ppt (required for SPEI and SPI). This also needs dimension change to lat,lon,time from time,lat,lon. For reference period also it is calculated.
      e) Annual average ppt for reference period (required for KBDI)
 
-   Code to use: f_ppt_vars_pv.py is the main function and to run it for multiple models use parallel_tmax_pv.py
+   Code to use: preliminary_vars/f_ppt_vars_pv.py is the main function and to run it for multiple models use preliminary_vars/parallel_ppt_pv.py
 
    
 9. Diurnal temperature range -- requires Tmin and Tmax
     Output: DTR at daily scale and 90th percentile of DTR
    
-   Code to use: f_DTR_vars.py
+   Code to use: preliminary_vars/f_DTR_vars.py and preliminary_vars/paralle_DTR_pv.py
     
 11. KBDI
    Key inputs required: 
-   Code to use: f_tmean_vars_pv.py is the main function and to run it for multiple models use parallel_tmean_pv.py
+   Code to use: preliminary_vars/f_tmean_vars_pv.py is the main function and to run it for multiple models use preliminary_vars/parallel_kbdi_pv.py
 
 
 Note: 1) need to be careful to check the units of the temperature and precipitation terms. The functions above takes care of that. 
-      2) the function uses f_
+      
 
 The SPEI, PET amd SPI calculations use process_climate_index package https://climate-indices.readthedocs.io/en/latest/#spi-daily. This required monthly data and reshaped netcdf to lat, lon, time instead of time, lat, lon. 
 
 ## Step 2
 Below is the nesting of functions 
-| S.No. | Index   | Input file required | Temporal scale | Note
-| ------------- | ------------- | ------------- | ------------- |
-| 1. | DGDH (day growing degree high) | Tmax | daily |
-| 2. | NGDL (night growing degree low)  | Tmin | daily |
-| 3. | DGDL (night growing degree low)  | Tmax | daily |
-| 4. | PREL (precipitation low)  | PPT | daily |
-| 5. | PREH (precipitation high)  | PPT | daily |
-| 6. | DTR (precipitation high)  | DTR  | daily |
+| S.No. | Index   | Input file required | Temporal scale | Note |
+| ------------- | ------------- | ------------- | ------------- | ------------- |
+| 1. | DGDH (day growing degree high) | Tmax | daily | |
+| 2. | NGDL (night growing degree low)  | Tmin | daily | |
+| 3. | DGDL (night growing degree low)  | Tmax | daily | |
+| 4. | PREL (precipitation low)  | PPT | daily | |
+| 5. | PREH (precipitation high)  | PPT | daily | |
+| 6. | DTR (precipitation high)  | DTR  | daily ||
 
 
 
