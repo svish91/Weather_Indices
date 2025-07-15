@@ -59,20 +59,20 @@ Once indices at monthly scale are estimated using daily file, the monthly file i
 Below is the nesting of functions 
 | S.No. | Index   | Input file required | Temporal scale | Note |
 | ------------- | ------------- | ------------- | ------------- | ------------- |
-| 1. | DGDH (day growing degree high) | Tmax | daily | developingf_developing_CI.py |
-| 2. | NGDL (night growing degree low)  | Tmin | daily | |
-| 3. | DGDL (night growing degree low)  | Tmax | daily | |
-| 4. | PREL (precipitation low)  | PPT | daily | |
-| 5. | PREH (precipitation high)  | PPT | daily | |
-| 6. | DTR (precipitation high)  | DTR  | daily and 90th percentile | See Step 1 for the estimation of these variables.|
-| 7. | FD (frost days)  | Tmin  | daily | |
-| 8. | SD (frost days)  | Tmax  | daily | |
-| 9. | Hot days | Tmax  | daily and 90th percentile | |
-| 10. | Cold days | Tmax  | daily and 10th percentile | |
-| 11. | Hot nights | Tmin  | daily and 90th percentile | |
-| 12. | Cold nights | Tmin  | daily and 10th percentile | |
-| 13. | Tropical nights | Tmin  | daily | |
-| 14. | Climate extreme index| Tmin  | daily | |
+| 1. | DGDH (day growing degree high) | Tmax | daily | indices_development/f_developing_CI.py |
+| 2. | NGDL (night growing degree low)  | Tmin | daily |indices_development/f_developing_CI.py |
+| 3. | DGDL (night growing degree low)  | Tmax | daily | indices_development/f_developing_CI.py|
+| 4. | PREL (precipitation low)  | PPT | daily |indices_development/f_developing_CI.py |
+| 5. | PREH (precipitation high)  | PPT | daily | indices_development/f_developing_CI.py|
+| 6. | DTR (precipitation high)  | DTR  | daily and 90th percentile | See Step 1 for the estimation of these variables. indices_development/f_developing_CI.py|
+| 7. | FD (frost days)  | Tmin  | daily | indices_development/f_developing_CI.py|
+| 8. | SD (frost days)  | Tmax  | daily | indices_development/f_developing_CI.py |
+| 9. | Hot days | Tmax  | daily and 90th percentile |indices_development/f_developing_CI.py |
+| 10. | Cold days | Tmax  | daily and 10th percentile |indices_development/f_developing_CI.py |
+| 11. | Hot nights | Tmin  | daily and 90th percentile |indices_development/f_developing_CI.py |
+| 12. | Cold nights | Tmin  | daily and 10th percentile | indices_development/f_developing_CI.py|
+| 13. | Tropical nights | Tmin  | daily |indices_development/f_developing_CI.py |
+| 14. | Climate extreme index| Tmin  | daily | indices_development/f_developing_CI.py|
 
 
 
