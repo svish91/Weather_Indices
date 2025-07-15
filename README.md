@@ -10,21 +10,21 @@ These files needs to be processed first before developing weather indices:
    
    Code to use: preliminary_vars/f_tmean_vars_pv.py is the main function and to run it for multiple models use preliminary_vars/parallel_tmean_pv.py
    
-3. Tmin
+2. Tmin
    output files:
      a) Tmin at daily, monthly, annual, and seasonal scale for entire period.
      b) 90th and 10th percentile of Tmin using IPCC reference period 1995-2014.
 
    Code to use: preliminary_vars/f_tmin_vars_pv.py is the main function and to run it for multiple models use preliminary_vars/parallel_tmin_pv.py
 
-5. Tmax
+3. Tmax
    output files:
      a) Tmax at daily, monthly, annual, and seasonal scale for entire period.
      b) 90th and 10th percentile of Tmax using IPCC reference period 1995-2014.
 
    Code to use: preliminary_vars/f_tmax_vars_pv.py is the main function and to run it for multiple models use preliminary_vars/parallel_tmax_pv.py
 
-7. Precipitation
+4. Precipitation
    input files: current version of code uses annual files 
    output files:
      a) ppt at daily, monthly, annual, and seasonal scale for entire period.
@@ -36,20 +36,23 @@ These files needs to be processed first before developing weather indices:
    Code to use: preliminary_vars/f_ppt_vars_pv.py is the main function and to run it for multiple models use preliminary_vars/parallel_ppt_pv.py
 
    
-9. Diurnal temperature range -- requires Tmin and Tmax
+5. Diurnal temperature range -- requires Tmin and Tmax
     Output: DTR at daily scale and 90th percentile of DTR
-   
    Code to use: preliminary_vars/f_DTR_vars.py and preliminary_vars/paralle_DTR_pv.py
     
-11. KBDI
+7. KBDI
    Key inputs required: 
    Code to use: preliminary_vars/f_tmean_vars_pv.py is the main function and to run it for multiple models use preliminary_vars/parallel_kbdi_pv.py
 
+8. PET (these outputs from are required for PET SPEI later)
+   Output: Monthly average tmean (in lat,lon,time and time,lat,lon dimesion), also this is estimated for reference period 
+   Code to use: preliminary_vars/f_pet_vars_pv.py is the main function and to run it for multiple models use preliminary_vars/parallel_kbdi_pv.py
 
-Note: 1) need to be careful to check the units of the temperature and precipitation terms. The functions above takes care of that. 
+
+Note: 1) need to be careful to check the units of the temperature and precipitation terms. The functions above takes care of that.
+      2) **The codes are mostly based on CDO and NCO commands, along with Xarray from python. See commands above subprocess to see what exactly code is executing.** 
       
-
-The SPEI, PET amd SPI calculations use process_climate_index package https://climate-indices.readthedocs.io/en/latest/#spi-daily. This required monthly data and reshaped netcdf to lat, lon, time instead of time, lat, lon. 
+The SPEI, PET amd SPI calculations use **process_climate_index** package https://climate-indices.readthedocs.io/en/latest/#spi-daily. This required monthly data and reshaped netcdf to lat, lon, time instead of time, lat, lon.  
 
 ## Step 2
 Below is the nesting of functions 
