@@ -65,5 +65,6 @@ Below is the nesting of functions
 | 5. | PREH (precipitation high)  | PPT | daily | |
 | 6. | DTR (precipitation high)  | DTR  | daily ||
 
-<pre lang="markdown"> ```mermaid flowchart TD subgraph Climate Variables TMIN["tmin"] TMAX["tmax"] TMEAN["tmean"] PPT["ppt"] end TMIN --> CALC1["Compute temperature stats"] TMAX --> CALC1 TMEAN --> CALC1 PPT --> CALC2["Calculate precipitation indices"] CALC1 --> MERGE["Merge with other variables"] CALC2 --> MERGE MERGE --> MODEL["Model Training"] MODEL --> OUTPUT["Prediction / Evaluation"] ``` ``` </pre>
+```mermaid 
+flowchart TD subgraph Climate Variables TMIN["tmin"] TMAX["tmax"] TMEAN["tmean"] PPT["ppt"] end TMIN --> CALC1["Compute temperature stats"] TMAX --> CALC1 TMEAN --> CALC1 PPT --> CALC2["Calculate precipitation indices"] CALC1 --> MERGE["Merge with other variables"] CALC2 --> MERGE MERGE --> MODEL["Model Training"] MODEL --> OUTPUT["Prediction / Evaluation"] 
 
