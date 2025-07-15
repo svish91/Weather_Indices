@@ -11,9 +11,9 @@ These files needs to be processed first before developing weather indices:
 
 The SPEI, PET amd SPI calculations use process_climate_index package https://climate-indices.readthedocs.io/en/latest/#spi-daily. This required monthly data and reshaped netcdf to lat, lon, time instead of time, lat, lon. 
 Below is the nesting of functions 
-| Index   | Input file required | 
-| ------------- | ------------- |
-| Content Cell  | Content Cell  |
-| Content Cell  | Content Cell  |
+| S.No. | Index   | Input file required | Temporal scale
+| ------------- | ------------- | ------------- | ------------- |
+| 1. | DGDH (day growing degree high) | Tmax | daily |
+| 2. | NGDL (night growing degree low)  | Tmin | daily |
 
-1. DGDH
+
