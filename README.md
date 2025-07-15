@@ -77,7 +77,20 @@ Below is the nesting of functions
 | 15. | Growing degree days (GDD)| Tmean   | daily | process_cei|
 | 15. | Heating degree days (HDD)| Tmean   | daily | process_cei|
 | 16. | Cooling degree days (CDD)| Tmean   | daily | process_cei|
-| 17. | Potential evapotranspiration | Tmean   | daily | first use process_climate_indices_pv.py for PET estimation and then use process_pet within indices_development/f_developing_CI.py |
+| 17. | Potential evapotranspiration | pet_tmp_pet_thornthwaite var from process_climate_indices_pv.py    | monthly | first use process_climate_indices_pv.py for PET estimation and then use process_pet within indices_development/f_developing_CI.py |
+| 18. | Climate moisture index | monthly average ppt and pet from S.No. 17  | monthly | |
+| 19. | Precipitation related indices| PPT, 90th percentile of PPT  | daily | Wet days  |
+| 19. | Precipitation related indices| PPT, 90th percentile of PPT, PPT monthly total | daily + monthly | PPT from extremes monthly ratio; process_prcp_index|
+| 19. | Precipitation related indices| PPT | daily | Concecutive dry days (monthly, annual, and seasonal values consider each time period separately); process_prcp_index| 
+| 20. | Precipitation related indices| PPT | daily | Concecutive wet days (monthly, annual, and seasonal values consider each time period separately); process_prcp_index| 
+| 21. | Precipitation related indices| PPT | daily | Max precipitation in a month, year, and season (each time period is considered separately); process_prcp_index|
+| 21. | Precipitation related indices| PPT | daily | PPT > 25 mm; process_prcp_index|
+| 22. | Precipitation related indices| PPT monthly total | monthly | wettest and driest month; process_prcp_index|
+| 23. | SPEI| PPT (4d in step 1) and PET (step 8)| monthly | process_spei |
+| 24. | SPI| PPT (4d in step 1) | monthly | process_spi|
+| 25. | KBDI | PPT monthly total | monthly | process_kbdi|
+
+
 
 
 
