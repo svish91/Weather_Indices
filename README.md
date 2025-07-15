@@ -37,7 +37,7 @@ These files needs to be processed first before developing weather indices:
 
    
 5. Diurnal temperature range -- requires Tmin and Tmax
-    Output: DTR at daily scale and 90th percentile of DTR
+    Output: DTR at daily scale and 90th percentile of DTR (based on IPCC reference period 1995-2014)
    Code to use: preliminary_vars/f_DTR_vars.py and preliminary_vars/paralle_DTR_pv.py
     
 7. KBDI
@@ -55,15 +55,26 @@ Note: 1) need to be careful to check the units of the temperature and precipitat
 The SPEI, PET amd SPI calculations use **process_climate_index** package https://climate-indices.readthedocs.io/en/latest/#spi-daily. This required monthly data and reshaped netcdf to lat, lon, time instead of time, lat, lon.  
 
 ## Step 2
+Once indices at monthly scale are estimated using daily file, the monthly file is used to estimate annual and seasonal index.
 Below is the nesting of functions 
 | S.No. | Index   | Input file required | Temporal scale | Note |
 | ------------- | ------------- | ------------- | ------------- | ------------- |
-| 1. | DGDH (day growing degree high) | Tmax | daily | |
+| 1. | DGDH (day growing degree high) | Tmax | daily | developingf_developing_CI.py |
 | 2. | NGDL (night growing degree low)  | Tmin | daily | |
 | 3. | DGDL (night growing degree low)  | Tmax | daily | |
 | 4. | PREL (precipitation low)  | PPT | daily | |
 | 5. | PREH (precipitation high)  | PPT | daily | |
-| 6. | DTR (precipitation high)  | DTR  | daily ||
+| 6. | DTR (precipitation high)  | DTR  | daily and 90th percentile | See Step 1 for the estimation of these variables.|
+| 7. | FD (frost days)  | Tmin  | daily | |
+| 8. | SD (frost days)  | Tmax  | daily | |
+| 9. | Hot days | Tmax  | daily and 90th percentile | |
+| 10. | Cold days | Tmax  | daily and 10th percentile | |
+| 11. | Hot nights | Tmin  | daily and 90th percentile | |
+| 12. | Cold nights | Tmin  | daily and 10th percentile | |
+| 13. | Tropical nights | Tmin  | daily | |
+| 14. | Climate extreme index| Tmin  | daily | |
+
+
 
 ```mermaid 
 flowchart TD subgraph Climate Variables TMIN["tmin"] TMAX["tmax"] TMEAN["tmean"] PPT["ppt"] end TMIN --> CALC1["Compute temperature stats"] TMAX --> CALC1 TMEAN --> CALC1 PPT --> CALC2["Calculate precipitation indices"] CALC1 --> MERGE["Merge with other variables"] CALC2 --> MERGE MERGE --> MODEL["Model Training"] MODEL --> OUTPUT["Prediction / Evaluation"] 
