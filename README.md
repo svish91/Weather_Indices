@@ -56,26 +56,31 @@ The SPEI, PET amd SPI calculations use **process_climate_index** package https:/
 
 ## Step 2
 Once indices at monthly scale are estimated using daily file, the monthly file is used to estimate annual and seasonal index.
+All these indices are within indices_development/f_developing_CI.py. The functions withing this code are used to estimate indices.
 Below is the nesting of functions 
-| S.No. | Index   | Input file required | Temporal scale | Note |
+| S.No. | Index   | Input file required | Temporal scale | function to use |
 | ------------- | ------------- | ------------- | ------------- | ------------- |
-| 1. | DGDH (day growing degree high) | Tmax | daily | indices_development/f_developing_CI.py |
-| 2. | NGDL (night growing degree low)  | Tmin | daily |indices_development/f_developing_CI.py |
-| 3. | DGDL (night growing degree low)  | Tmax | daily | indices_development/f_developing_CI.py|
-| 4. | PREL (precipitation low)  | PPT | daily |indices_development/f_developing_CI.py |
-| 5. | PREH (precipitation high)  | PPT | daily | indices_development/f_developing_CI.py|
-| 6. | DTR (precipitation high)  | DTR  | daily and 90th percentile | See Step 1 for the estimation of these variables. indices_development/f_developing_CI.py|
-| 7. | FD (frost days)  | Tmin  | daily | indices_development/f_developing_CI.py|
-| 8. | SD (frost days)  | Tmax  | daily | indices_development/f_developing_CI.py |
-| 9. | Hot days | Tmax  | daily and 90th percentile |indices_development/f_developing_CI.py |
-| 10. | Cold days | Tmax  | daily and 10th percentile |indices_development/f_developing_CI.py |
-| 11. | Hot nights | Tmin  | daily and 90th percentile |indices_development/f_developing_CI.py |
-| 12. | Cold nights | Tmin  | daily and 10th percentile | indices_development/f_developing_CI.py|
-| 13. | Tropical nights | Tmin  | daily |indices_development/f_developing_CI.py |
-| 14. | Climate extreme index| Tmin  | daily | indices_development/f_developing_CI.py|
+| 1. | DGDH (day growing degree high) | Tmax | daily |  --> process_dgdh |
+| 2. | NGDL (night growing degree low)  | Tmin | daily | process_ngdl_dgdl|
+| 3. | DGDL (night growing degree low)  | Tmax | daily |  process_ngdl_dgdl|
+| 4. | PREL (precipitation low)  | PPT | daily | process_prel_preh|
+| 5. | PREH (precipitation high)  | PPT | daily |  process_prel_preh|
+| 6. | DTR (precipitation high)  | DTR  | daily and 90th percentile | See Step 1 for the estimation of these variables.  process_dtr|
+| 7. | FD (frost days)  | Tmin  | daily |  process_fd_sd|
+| 8. | SD (frost days)  | Tmax  | daily |  process_fd_sd|
+| 9. | Hot days | Tmax  | daily and 90th percentile | process_hd_hn_cd_cn|
+| 10. | Cold days | Tmax  | daily and 10th percentile | process_hd_hn_cd_cn|
+| 11. | Hot nights | Tmin  | daily and 90th percentile | process_hd_hn_cd_cn |
+| 12. | Cold nights | Tmin  | daily and 10th percentile |  process_hd_hn_cd_cn|
+| 13. | Tropical nights | Tmin  | daily | process_hd_hn_cd_cn|
+| 14. | Climate extreme index| PPT   | daily | process_cei|
+| 15. | Growing degree days (GDD)| Tmean   | daily | process_cei|
+| 15. | Heating degree days (HDD)| Tmean   | daily | process_cei|
+| 16. | Cooling degree days (CDD)| Tmean   | daily | process_cei|
+| 17. | Potential evapotranspiration | Tmean   | daily | first use process_climate_indices_pv.py for PET estimation and then use process_pet within indices_development/f_developing_CI.py |
 
 
 
-```mermaid 
-flowchart TD subgraph Climate Variables TMIN["tmin"] TMAX["tmax"] TMEAN["tmean"] PPT["ppt"] end TMIN --> CALC1["Compute temperature stats"] TMAX --> CALC1 TMEAN --> CALC1 PPT --> CALC2["Calculate precipitation indices"] CALC1 --> MERGE["Merge with other variables"] CALC2 --> MERGE MERGE --> MODEL["Model Training"] MODEL --> OUTPUT["Prediction / Evaluation"] 
+
+ 
 
