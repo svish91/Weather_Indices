@@ -92,6 +92,7 @@ Below is the nesting of functions
 
 
 
+If you need to run these codes, use environment.yml on your device ``conda env create -f environment.yml``
 
 
 
