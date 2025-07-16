@@ -60,7 +60,7 @@ All these indices are within indices_development/f_developing_CI.py. The functio
 Below is the nesting of functions 
 | S.No. | Index   | Input file required | Temporal scale | function to use |
 | ------------- | ------------- | ------------- | ------------- | ------------- |
-| 1. | DGDH (day growing degree high) | Tmax | daily |  --> process_dgdh |
+| 1. | DGDH (day growing degree high) | Tmax | daily |  process_dgdh |
 | 2. | NGDL (night growing degree low)  | Tmin | daily | process_ngdl_dgdl|
 | 3. | DGDL (night growing degree low)  | Tmax | daily |  process_ngdl_dgdl|
 | 4. | PREL (precipitation low)  | PPT | daily | process_prel_preh|
