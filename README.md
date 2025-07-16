@@ -42,7 +42,7 @@ These files needs to be processed first before developing weather indices:
     
 7. KBDI
    - Key inputs required: PPT daily and Tmax daily
-   - Code to use: ``preliminary_vars/f_tmean_vars_pv.py`` 
+   - Code to use: ``preliminary_vars/f_kbdi_vars_pv.py`` 
 
 8. PET (these outputs from are required for PET SPEI later)
    - Output: Monthly average tmean (in lat,lon,time and time,lat,lon dimesion), also this is estimated for reference period 
