@@ -8,21 +8,21 @@ These files needs to be processed first before developing weather indices:
      a) Tmean at daily, monthly, annual, and seasonal scale for entire period and for IPCC reference period 1995-2014.
      b) 90th and 10th percentile of Tmean for reference period
    
-   Code to use: ``preliminary_vars/f_tmean_vars_pv.py`` is the main function.
+   Code to use: ``preliminary_vars/f_tmean_vars_pv.py`` 
    
 2. Tmin
    output files:
      a) Tmin at daily, monthly, annual, and seasonal scale for entire period.
      b) 90th and 10th percentile of Tmin using IPCC reference period 1995-2014.
 
-   Code to use: ``preliminary_vars/f_tmin_vars_pv.py`` is the main function.
+   Code to use: ``preliminary_vars/f_tmin_vars_pv.py`` 
 
 3. Tmax
    output files:
      a) Tmax at daily, monthly, annual, and seasonal scale for entire period.
      b) 90th and 10th percentile of Tmax using IPCC reference period 1995-2014.
 
-   Code to use: ``preliminary_vars/f_tmax_vars_pv.py`` is the main function.
+   Code to use: ``preliminary_vars/f_tmax_vars_pv.py`` 
 
 4. Precipitation
    input files: current version of code uses annual files 
@@ -33,7 +33,7 @@ These files needs to be processed first before developing weather indices:
      d) Monthly average ppt (required for SPEI and SPI). This also needs dimension change to lat,lon,time from time,lat,lon. For reference period also it is calculated.
      e) Annual average ppt for reference period (required for KBDI)
 
-   Code to use: ``preliminary_vars/f_ppt_vars_pv.py`` is the main function.
+   Code to use: ``preliminary_vars/f_ppt_vars_pv.py`` 
    
 5. Diurnal temperature range -- requires Tmin and Tmax
     Output: DTR at daily scale and 90th percentile of DTR (based on IPCC reference period 1995-2014)
@@ -41,11 +41,11 @@ These files needs to be processed first before developing weather indices:
     
 7. KBDI
    Key inputs required: 
-   Code to use: ``preliminary_vars/f_tmean_vars_pv.py`` is the main function.
+   Code to use: ``preliminary_vars/f_tmean_vars_pv.py`` 
 
 8. PET (these outputs from are required for PET SPEI later)
    Output: Monthly average tmean (in lat,lon,time and time,lat,lon dimesion), also this is estimated for reference period 
-   Code to use: ``preliminary_vars/f_pet_vars_pv.py`` is the main function.
+   Code to use: ``preliminary_vars/f_pet_vars_pv.py`` 
 
 Note: 1) need to be careful to check the units of the temperature and precipitation terms. The functions above takes care of that.
       2) **The codes are mostly based on CDO and NCO commands, along with Xarray from python. See commands above subprocess to see what exactly code is executing.** 
