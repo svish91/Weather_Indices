@@ -38,7 +38,7 @@ These files needs to be processed first before developing weather indices:
 5. Diurnal temperature range -- requires Tmin and Tmax
 
    - Output: DTR at daily scale and 90th percentile of DTR (based on IPCC reference period 1995-2014)
-   - Code to use: ``preliminary_vars/f_DTR_vars.py`` and ``preliminary_vars/paralle_DTR_pv.py``
+   - Code to use: ``preliminary_vars/f_DTR_vars.py`` 
     
 7. KBDI
    - Key inputs required: PPT daily and Tmax daily
