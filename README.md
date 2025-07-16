@@ -1,4 +1,4 @@
-# Climate_Indices workflow
+# Climate Indices workflow
 
 # Preliminary Vars preparation
 ## Step 1
