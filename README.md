@@ -85,8 +85,8 @@ Below is the nesting of functions
 | 21. | Precipitation related indices| PPT | daily | Max precipitation in a month, year, and season (each time period is considered separately); ``process_prcp_index``|
 | 21. | Precipitation related indices| PPT | daily | PPT > 25 mm; ``process_prcp_index``|
 | 22. | Precipitation related indices| PPT monthly total | monthly | wettest and driest month; ``process_prcp_index``|
-| 23. | SPEI| PPT (4d in step 1) and PET (step 8)| monthly | ``process_spei`` |
-| 24. | SPI| PPT (4d in step 1) | monthly | ``process_spi``|
+| 23. | SPEI| PPT (4d in step 1) and PET (step 8)| monthly | ``process_spei`` (this can also be executed on terminal without code)|
+| 24. | SPI| PPT (4d in step 1) | monthly | ``process_spi``(this can also be executed on terminal without code)|
 | 25. | KBDI | PPT monthly total | monthly | ``process_kbdi``|
 
 
