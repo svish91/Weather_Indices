@@ -79,15 +79,16 @@ Below is the nesting of functions
 | 17. | Potential evapotranspiration | pet_tmp_pet_thornthwaite var from process_climate_indices_pv.py    | monthly | first use ``process_climate_indices_pv.py`` for PET estimation and then use process_pet within ``indices_development/f_developing_CI.py`` |
 | 18. | Climate moisture index | monthly average ppt and pet from S.No. 17  | monthly | |
 | 19. | Precipitation related indices| PPT, 90th percentile of PPT  | daily | Wet days  |
-| 19. | Precipitation related indices| PPT, 90th percentile of PPT, PPT monthly total | daily + monthly | PPT from extremes monthly ratio; ``process_prcp_index``|
-| 19. | Precipitation related indices| PPT | daily | Concecutive dry days (monthly, annual, and seasonal values consider each time period separately); ``process_prcp_index``| 
-| 20. | Precipitation related indices| PPT | daily | Concecutive wet days (monthly, annual, and seasonal values consider each time period separately); ``process_prcp_index``| 
-| 21. | Precipitation related indices| PPT | daily | Max precipitation in a month, year, and season (each time period is considered separately); ``process_prcp_index``|
-| 21. | Precipitation related indices| PPT | daily | PPT > 25 mm; ``process_prcp_index``|
-| 22. | Precipitation related indices| PPT monthly total | monthly | wettest and driest month; ``process_prcp_index``|
-| 23. | SPEI| PPT (4d in step 1) and PET (step 8)| monthly | ``process_spei`` (this can also be executed on terminal without code)|
-| 24. | SPI| PPT (4d in step 1) | monthly | ``process_spi``(this can also be executed on terminal without code)|
-| 25. | KBDI | PPT monthly total | monthly | ``process_kbdi``|
+| 20. | Precipitation related indices| PPT, 90th percentile of PPT  | daily | Dry days  |
+| 21. | Precipitation related indices| PPT, 90th percentile of PPT, PPT monthly total | daily + monthly | PPT from extremes monthly ratio; ``process_prcp_index``|
+| 22. | Precipitation related indices| PPT | daily | Concecutive dry days (monthly, annual, and seasonal values consider each time period separately); ``process_prcp_index``| 
+| 23. | Precipitation related indices| PPT | daily | Concecutive wet days (monthly, annual, and seasonal values consider each time period separately); ``process_prcp_index``| 
+| 24. | Precipitation related indices| PPT | daily | Max precipitation in a month, year, and season (each time period is considered separately); ``process_prcp_index``|
+| 25. | Precipitation related indices| PPT | daily | PPT > 25 mm; ``process_prcp_index``|
+| 26. | Precipitation related indices| PPT monthly total | monthly | wettest and driest month; ``process_prcp_index``|
+| 27. | SPEI| PPT (4d in step 1) and PET (step 8)| monthly | ``process_spei`` (this can also be executed on terminal without code)|
+| 28. | SPI| PPT (4d in step 1) | monthly | ``process_spi``(this can also be executed on terminal without code)|
+| 29. | KBDI | PPT monthly total | monthly | ``process_kbdi``|
 
 
 
