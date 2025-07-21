@@ -66,7 +66,7 @@ Below is the nesting of functions
 | 5. | PREH (precipitation high)  | PPT | daily |  ``process_prel_preh``|
 | 6. | DTR (precipitation high)  | DTR  | daily and 90th percentile | See Step 1 for the estimation of these variables. ``process_dtr``|
 | 7. | FD (frost days)  | Tmin  | daily |  ``process_fd_sd``|
-| 8. | SD (frost days)  | Tmax  | daily |  ``process_fd_sd``|
+| 8. | SD (summer days)  | Tmax  | daily |  ``process_fd_sd``|
 | 9. | Hot days | Tmax  | daily and 90th percentile | ``process_hd_hn_cd_cn``|
 | 10. | Cold days | Tmax  | daily and 10th percentile | ``process_hd_hn_cd_cn``|
 | 11. | Hot nights | Tmin  | daily and 90th percentile | ``process_hd_hn_cd_cn`` |
