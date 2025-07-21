@@ -92,7 +92,6 @@ Below is the nesting of functions
 | 30. | KBDI | PPT monthly total | monthly | ``process_kbdi``|
 
 
-
 If you need to run these codes, use environment.yml on your device ``conda env create -f environment.yml``
 
 
