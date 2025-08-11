@@ -73,9 +73,9 @@ def process_tmean_folder(product, model_folder_path, fpath_CI,
         print(f"An error occurred: {e}")
     nc_files = find_nc_files_varnames_filtered_generic(model_folder_path)
 
-    # # print summary of found files
-    # for var, files in nc_files.items():
-    #     print(f"{product} | {os.path.basename(model_folder_path)} | {var} ({len(files)} files)")
+    # print summary of found files
+    for var, files in nc_files.items():
+        print(f"{product} | {os.path.basename(model_folder_path)} | {var} ({len(files)} files)")
 
     # Create output directory
     output_dir = os.path.join(fpath_CI, 'Preliminary_vars', 'Tmean')
@@ -85,113 +85,113 @@ def process_tmean_folder(product, model_folder_path, fpath_CI,
     # Example of creating a Tmean by averaging tmin and tmax with cdo:
     # Make sure you have a matching number of tmin and tmax files and corresponding years.
 
-    # tmin_files = sorted(nc_files.get('tmin', []))
-    # tmax_files = sorted(nc_files.get('tmax', []))
+    tmin_files = sorted(nc_files.get('tmin', []))
+    tmax_files = sorted(nc_files.get('tmax', []))
     
-    # processed_years = []  # Track years that were actually processed
-    # temp_dir = os.path.join(fpath_CI, 'Preliminary_vars', 'Tmean', 'temp')
-    # os.makedirs(temp_dir, exist_ok=True)
+    processed_years = []  # Track years that were actually processed
+    temp_dir = os.path.join(fpath_CI, 'Preliminary_vars', 'Tmean', 'temp')
+    os.makedirs(temp_dir, exist_ok=True)
 
-    # for tmin_path, tmax_path in zip(tmin_files, tmax_files):
-    #     print(tmin_path, tmax_path)
-    #     # Extract year from filename for output naming
-    #     year_match = re.search(r'(\d{4})', os.path.basename(tmin_path))
-    #     if not year_match:
-    #         # print(f"⚠️ Skipping file with unknown year: {tmin_path}")
-    #         continue
+    for tmin_path, tmax_path in zip(tmin_files, tmax_files):
+        print(tmin_path, tmax_path)
+        # Extract year from filename for output naming
+        year_match = re.search(r'(\d{4})', os.path.basename(tmin_path))
+        if not year_match:
+            # print(f"⚠️ Skipping file with unknown year: {tmin_path}")
+            continue
 
-    #     year = int(year_match.group(1))
-    #     if year > end_base_year:
-    #         # print(f"⏩ Skipping year {year} (after {end_base_year})")
-    #         continue
-    #     processed_years.append(year)
-    #     tmp_output = os.path.join(temp_dir, f"Tmean_tmp_{year}.nc")
-    #     final_output1 = os.path.join(output_dir, f"Tmean_daily_{year}_1.nc")
-    #     final_output = os.path.join(output_dir, f"Tmean_daily_{year}.nc")
+        year = int(year_match.group(1))
+        if year > end_base_year:
+            # print(f"⏩ Skipping year {year} (after {end_base_year})")
+            continue
+        processed_years.append(year)
+        tmp_output = os.path.join(temp_dir, f"Tmean_tmp_{year}.nc")
+        final_output1 = os.path.join(output_dir, f"Tmean_daily_{year}_1.nc")
+        final_output = os.path.join(output_dir, f"Tmean_daily_{year}.nc")
 
-    #     # remove existing files if they exist
-    #     if os.path.exists(tmp_output):
-    #         os.remove(tmp_output)
-    #         # print(f"Removed existing temporary file: {tmp_output}")
+        # remove existing files if they exist
+        if os.path.exists(tmp_output):
+            os.remove(tmp_output)
+            # print(f"Removed existing temporary file: {tmp_output}")
 
-    #     if os.path.exists(final_output):
-    #         os.remove(final_output)
-    #         # print(f"Removed existing final output file: {final_output}")
-    #     # Convert Kelvin to Celsius if needed
-    #     tmin_fixed = tmin_path
-    #     tmax_fixed = tmax_path
+        if os.path.exists(final_output):
+            os.remove(final_output)
+            # print(f"Removed existing final output file: {final_output}")
+        # Convert Kelvin to Celsius if needed
+        tmin_fixed = tmin_path
+        tmax_fixed = tmax_path
 
-    #     if is_kelvin(tmin_path):
-    #         tmin_fixed = os.path.join(temp_dir, f"tmin_C_{year}.nc")
-    #         subprocess.run(['cdo', 'subc,273.15', tmin_path, tmin_fixed], check=True)
+        if is_kelvin(tmin_path):
+            tmin_fixed = os.path.join(temp_dir, f"tmin_C_{year}.nc")
+            subprocess.run(['cdo', 'subc,273.15', tmin_path, tmin_fixed], check=True)
 
-    #     if is_kelvin(tmax_path):
-    #         tmax_fixed = os.path.join(temp_dir, f"tmax_C_{year}.nc")
-    #         subprocess.run(['cdo', 'subc,273.15', tmax_path, tmax_fixed], check=True)
+        if is_kelvin(tmax_path):
+            tmax_fixed = os.path.join(temp_dir, f"tmax_C_{year}.nc")
+            subprocess.run(['cdo', 'subc,273.15', tmax_path, tmax_fixed], check=True)
 
-    #     try:
-    #         # Run cdo to compute mean = (tmin + tmax)/2
-    #         cdo_add = ['cdo', '-add', tmin_fixed, tmax_fixed, tmp_output]
-    #         subprocess.run(cdo_add, check=True)
+        try:
+            # Run cdo to compute mean = (tmin + tmax)/2
+            cdo_add = ['cdo', '-add', tmin_fixed, tmax_fixed, tmp_output]
+            subprocess.run(cdo_add, check=True)
            
-    #         cdo_div = ['cdo', 'divc,2', tmp_output, final_output1]
-    #         subprocess.run(cdo_div, check=True)
+            cdo_div = ['cdo', 'divc,2', tmp_output, final_output1]
+            subprocess.run(cdo_div, check=True)
             
-    #         if os.path.exists(tmp_output):
-    #             os.remove(tmp_output)
-    #         # # print(f"Created {final_output}")
+            if os.path.exists(tmp_output):
+                os.remove(tmp_output)
+            # # print(f"Created {final_output}")
 
-    #         # Rename variable to tmean
-    #         with xr.open_dataset(final_output1) as ds:
-    #             tmean_varnm1 = [v for v in ds.data_vars if v not in ('lat', 'lon', 'time', 'time_bnds','height')][0]
-    #             # print(f"📌Detected tmax variable: {tmean_varnm1}")
+            # Rename variable to tmean
+            with xr.open_dataset(final_output1) as ds:
+                tmean_varnm1 = [v for v in ds.data_vars if v not in ('lat', 'lon', 'time', 'time_bnds','height')][0]
+                # print(f"📌Detected tmax variable: {tmean_varnm1}")
 
-    #         cdo_command_chnm = ['cdo','--no_history',
-    #                             f'-setattribute,tmean@units=Celsius',
-    #                             f'-chname,{tmean_varnm1},tmean',  #  Rename 
-    #                    # Output: final file with renamed variable
-    #                             final_output1, final_output]
-    #         subprocess.run(cdo_command_chnm, check=True)
-    #         if os.path.exists(final_output1):
-    #             # print(f"🗑️ Removed intermediate file: {final_output1}")
-    #             os.remove(final_output1)  # Clean up intermediate file
-    #         # Update units attribute
+            cdo_command_chnm = ['cdo','--no_history',
+                                f'-setattribute,tmean@units=Celsius',
+                                f'-chname,{tmean_varnm1},tmean',  #  Rename 
+                       # Output: final file with renamed variable
+                                final_output1, final_output]
+            subprocess.run(cdo_command_chnm, check=True)
+            if os.path.exists(final_output1):
+                # print(f"🗑️ Removed intermediate file: {final_output1}")
+                os.remove(final_output1)  # Clean up intermediate file
+            # Update units attribute
 
-    #     except subprocess.CalledProcessError as e:
-    #         print(f"Error running cdo for year {year} in {model_folder_path}: {e}")
+        except subprocess.CalledProcessError as e:
+            print(f"Error running cdo for year {year} in {model_folder_path}: {e}")
     
-    # Merge files along time
+    # # # Merge files along time
     merged_output_file  = f'{fpath_CI}/Preliminary_vars/Tmean/Tmean_daily_{years[0]}_{end_base_year}.nc'
-    # try:
-    #     os.remove(merged_output_file)
-    #     # print(f"Removed existing merged file: {merged_output_file}")
-    # except FileNotFoundError:
-    #     print(f"No existing merged file to remove: {merged_output_file}")
+    try:
+        os.remove(merged_output_file)
+        print(f"Removed existing merged file: {merged_output_file}")
+    except FileNotFoundError:
+        print(f"No existing merged file to remove: {merged_output_file}")
     
     
-    # tmean_files_created = sorted(glob.glob(os.path.join(output_dir, 'Tmean_daily_*.nc')))
-    # cdo.mergetime(input=' '.join(tmean_files_created), output=merged_output_file)
+    tmean_files_created = sorted(glob.glob(os.path.join(output_dir, 'Tmean_daily_*.nc')))
+    cdo.mergetime(input=' '.join(tmean_files_created), output=merged_output_file)
 
-    # # print(f"Merged Tmin saved: {merged_output_file}")
+    # print(f"Merged Tmin saved: {merged_output_file}")
 
-    # # Cleanup temp files
-    # try:
-    #     os.rmdir(temp_dir)
-    #     # print(f"🧹 Temp directory removed: {temp_dir}")
-    # except Exception as e:
-    #     print(f"Failed to remove temp directory {temp_dir}: {e}")
-    # # 🧹 Remove individual Tmin files after merging
-    # for f in tmean_files_created:
-    #     if os.path.exists(f):
-    #         try:
-    #             os.remove(f)
-    #             # print(f"Removed: {f}")
-    #         except Exception as e:
-    #             print(f"Could not remove {f}: {e}")
-    #     else:
-    #         print(f"File not found (probably already removed): {f}")
+    # Cleanup temp files
+    try:
+        os.rmdir(temp_dir)
+        # print(f"🧹 Temp directory removed: {temp_dir}")
+    except Exception as e:
+        print(f"Failed to remove temp directory {temp_dir}: {e}")
+    # 🧹 Remove individual Tmin files after merging
+    for f in tmean_files_created:
+        if os.path.exists(f):
+            try:
+                os.remove(f)
+                # print(f"Removed: {f}")
+            except Exception as e:
+                print(f"Could not remove {f}: {e}")
+        else:
+            print(f"File not found (probably already removed): {f}")
 
-    # # print(f"Finished processing {product} - {model_folder_path}")
+    # print(f"Finished processing {product} - {model_folder_path}")
 
     # === 2. Identify tmax Variable Name ===
     with xr.open_dataset(merged_output_file) as ds:
@@ -212,6 +212,11 @@ def process_tmean_folder(product, model_folder_path, fpath_CI,
     # Sum the two files and calculate the mean in one command
     subprocess.run(cdo_tmean_command, check = True)
 
+    try: 
+        os.remove(f'{fpath_CI}/Preliminary_vars/Tmean/Tmean_daily_ref{ipcc_period_nm}.nc')
+    except:
+        print('file does not exist')
+    
     cdo_command_2 = ['cdo','--no_history'] + general_metainfo_ref_ipcc + [
         f'-setattribute,tmean@long_name=daily mean temperature: {ipcc_period_nm_meta}',
         f'-setattribute,Description=tmean within reference period',
@@ -230,6 +235,10 @@ def process_tmean_folder(product, model_folder_path, fpath_CI,
         tmp_output_file = f'{fpath_CI}/Preliminary_vars/Tmean/Tmean_{percentile}thpctl_tmp.nc'
         final_output_file = f'{fpath_CI}/Preliminary_vars/Tmean/Tmean_{percentile}thpctl_{ipcc_period_nm}.nc'
         time_aligned_output = f'{fpath_CI}/Preliminary_vars/Tmean/Tmean_{percentile}th_{ipcc_period_nm}_withTimeD.nc'
+        try: 
+            os.remove(final_output_file)
+        except:
+            print('file does not exist')
 
         # Calculate the percentile
         f_percentile_calc_reference(percentile, ipcc_start_date, ipcc_end_date, input_file, tmp_output_file)
