@@ -8,25 +8,25 @@ from f_find_ncfiles import find_nc_files_varnames_filtered_generic
 import re
 import glob
 import shutil
-def f_has_kg_m2_s1_units(nc_file):
-    """
-    Returns True if any variable in the NetCDF file has units like 'kg m-2 s-1'
-    indicating precipitation flux.
-    """
-    try:
-        header = subprocess.check_output(['ncdump', '-h', nc_file], text=True).lower()
-        # Define variants of the unit string to look for
-        unit_variants = [
-            'units = "kg m-2 s-1"',
-            'units = "kg/m2/s"',
-            'units = "kg m^-2 s^-1"',
-            'units = "kg/m^2/s"',
-            'units = "kg m**-2 s**-1"',
-        ]
-        return any(u in header for u in unit_variants)
-    except Exception as e:
-        print(f"Could not read units from {nc_file}: {e}")
-        return False
+# def f_has_kg_m2_s1_units(nc_file):
+#     """
+#     Returns True if any variable in the NetCDF file has units like 'kg m-2 s-1'
+#     indicating precipitation flux.
+#     """
+#     try:
+#         header = subprocess.check_output(['ncdump', '-h', nc_file], text=True).lower()
+#         # Define variants of the unit string to look for
+#         unit_variants = [
+#             'units = "kg m-2 s-1"',
+#             'units = "kg/m2/s"',
+#             'units = "kg m^-2 s^-1"',
+#             'units = "kg/m^2/s"',
+#             'units = "kg m**-2 s**-1"',
+#         ]
+#         return any(u in header for u in unit_variants)
+#     except Exception as e:
+#         print(f"Could not read units from {nc_file}: {e}")
+#         return False
 
 
 def process_precipitation_inputs(
@@ -87,12 +87,15 @@ def process_precipitation_inputs(
 
     # print(model_folder_path)  # Print first 5 files for debugging
     selected_years = list(range(years[0], end_base_year + 1))
+    print(selected_years)
     # print(selected_years)
     # 1 kg m-2 s-1 = 86400 mm/day
     filtered_files = [
         f for f in path_PPT
         if any(str(yr) in os.path.basename(f) for yr in selected_years)
     ]
+    filtered_files.sort()
+    print(len(filtered_files))
     # print(filtered_files)
     ppt_merged_file = f'{fpath_CI}/Preliminary_vars/ppt/PPT_daily_{selected_years[0]}_{selected_years[-1]}.nc'
     try:
@@ -104,44 +107,96 @@ def process_precipitation_inputs(
     output_dir = os.path.join(fpath_CI, 'Preliminary_vars', 'ppt')
     os.makedirs(output_dir, exist_ok=True)
 
+    
+
+    step1_files =  sorted(glob.glob(os.path.join(output_dir, f'{temp_dir}/step1_*.nc')))
+    step2_files =  sorted(glob.glob(os.path.join(output_dir, f'{temp_dir}/step2_*.nc')))
+    tmp_files =  sorted(glob.glob(os.path.join(output_dir, f'{fpath_CI}/Preliminary_vars/ppt/ppt_daily_*.nc')))
+
+    for f in step1_files:
+        try:
+            os.remove(f)
+            print(f" Removed: {f}")
+        except Exception as e:
+            print(f" Could not remove {f}: {e}")
+    for f in step2_files:
+        try:
+            os.remove(f)
+            print(f" Removed: {f}")
+        except Exception as e:
+            print(f" Could not remove {f}: {e}")
+    for f in tmp_files:
+        try:
+            os.remove(f)
+            print(f" Removed: {f}")
+        except Exception as e:
+            print(f" Could not remove {f}: {e}")
+
     for ppt_path in filtered_files:
+
         # Extract year from filename for output naming
         year_match = re.search(r'(\d{4})', os.path.basename(ppt_path))
-        if not year_match:
-            print(f" Skipping file with unknown year: {ppt_path}")
-            continue
-
+        # if not year_match:
+        #     print(f" Skipping file with unknown year: {ppt_path}")
+        #     continue
         year = int(year_match.group(1))
+        print(year)
         if year > end_base_year:
+            print('Reached end of loop')
             print(f" Skipping year {year} (after {end_base_year})")
-            continue
+            break
 
         # tmp_output = os.path.join(temp_dir, f"ppt_tmp_{year}.nc")
         final_output = os.path.join(output_dir, f"ppt_daily_{year}.nc")
+        # print(f_has_kg_m2_s1_units(ppt_path))
+        # if f_has_kg_m2_s1_units(ppt_path):
+        #     print('📌 Changing the unit')
+        #     ppt_fixed = os.path.join(temp_dir, f"ppt_tmp_{year}.nc")
         
-        if f_has_kg_m2_s1_units(ppt_path):
-            ppt_fixed = os.path.join(temp_dir, f"ppt_tmp_{year}.nc")
-            try:
-                subprocess.run(['cdo', 'mulc,86400', ppt_path, ppt_fixed], check=True)
-                print(f"Converted precipitation to mm/day: {ppt_fixed}")
-            except subprocess.CalledProcessError as e:
-                print(f" CDO conversion failed: {e}")
-        else: 
-            ppt_fixed = ppt_path
+        #     # Step 1: Set values in [20000, 9e36] to missing
+        #     subprocess.run(['cdo', 'setrtomiss,10000,10e36', ppt_path, f'{temp_dir}/step1_{year}.nc'], check=True)
+        #     print("Step 1 completed: values in range set to missing.")
+
+        #     # Step 2: Replace missing values with -9999
+        #     subprocess.run(['cdo', 'setmissval,-9999', f'{temp_dir}/step1_{year}.nc', f'{temp_dir}/step2_{year}.nc'], check=True)
+        #     print("Step 2 completed: missing values replaced with -9999.")
+
+        #     # Step 3: Multiply all values by 86400
+        #     subprocess.run(['cdo', 'mulc,86400', f'{temp_dir}/step2_{year}.nc', ppt_fixed], check=True)
+        #     print(f"Step 3 completed: values multiplied by 86400. Output saved to {ppt_fixed}")
+        #     # subprocess.run(['cdo', 'mulc,86400', ppt_path, ppt_fixed], check=True)
+        #     print(f"Converted precipitation to mm/day: {ppt_fixed}")
+        #     #os.remove(f'{temp_dir}/step1_{year}.nc')
+        #     #os.remove(f'{temp_dir}/step2_{year}.nc')
+        #     # except subprocess.CalledProcessError as e:
+        #     #     print(f" CDO conversion failed: {e}")
+            
+        # else: 
+        print('📌 Not Changing the unit: but settting fill and missing val')
+        # Step 1: Set values in [20000, 9e36] to missing
+        subprocess.run(['cdo', 'setrtomiss,10000,10e36', ppt_path, f'{temp_dir}/step1_{year}.nc'], check=True)
+        print("Step 1 completed: values in range set to missing.")
+
+        # Step 2: Replace missing values with -9999
+        subprocess.run(['cdo', 'setmissval,-9999', f'{temp_dir}/step1_{year}.nc', f'{temp_dir}/step2_{year}.nc'], check=True)
+        print("Step 2 completed: missing values replaced with -9999.")
+        ppt_fixed = f'{temp_dir}/step2_{year}.nc'
+        
 
         try:  
-                # Rename variable to tmax
-                with xr.open_dataset(ppt_fixed) as ds:
-                    ppt_varnm1 = [v for v in ds.data_vars if v not in ('lat', 'lon', 'time', 'time_bnds','height')][0]
-                    print(f"📌Detected ppt variable: {ppt_varnm1}")
+            # Rename variable to tmax
+            with xr.open_dataset(ppt_fixed) as ds:
+                ppt_varnm1 = [v for v in ds.data_vars if v not in ('lat', 'lon', 'time', 'time_bnds','height')][0]
+                print(f"📌Detected ppt variable: {ppt_varnm1}")
 
-                cdo_command_chnm = ['cdo','--no_history',
-                                    f'-setattribute,ppt@units=mm',
-                                    f'-chname,{ppt_varnm1},ppt',  #  Rename 
-                        # Output: final file with renamed variable
-                                    ppt_fixed, final_output]
-                subprocess.run(cdo_command_chnm, check=True)
-                
+            cdo_command_chnm = ['cdo','--no_history',
+                                f'-setattribute,ppt@units=mm',
+                                f'-chname,{ppt_varnm1},ppt',  #  Rename 
+                    # Output: final file with renamed variable
+                                ppt_fixed, final_output]
+            subprocess.run(cdo_command_chnm, check=True)
+            os.remove(f'{temp_dir}/step1_{year}.nc')
+            os.remove(f'{temp_dir}/step2_{year}.nc')
         except subprocess.CalledProcessError as e:
             print(f"Error running cdo for year {year} in {model_folder_path}: {e}")
             
@@ -168,7 +223,7 @@ def process_precipitation_inputs(
             print(f" Removed: {f}")
         except Exception as e:
             print(f" Could not remove {f}: {e}")
-    # # === 2. Identify PPT Variable Name ===
+    # === 2. Identify PPT Variable Name ===
     with xr.open_dataset(ppt_merged_file) as ds:
         ppt_varnm = [v for v in ds.data_vars if v not in ('lat', 'lon', 'time','time_bnds')][0]
     print(f"📌 Detected PPT variable: {ppt_varnm}")
