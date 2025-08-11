@@ -66,14 +66,11 @@ def process_dgdh(product, model_folder_path, fpath_CI,
     # tmax_file =  '/lustre/orion/proj-shared/cli138/dr6/CMIP6-Downscaled-VIC/RegCM/ACCESS-CM2_ssp585_r1i1p1f1_RegCM_Daymet/tmax/ACCESS-CM2_ssp585_r1i1p1f1_RegCM_Daymet_VIC4_tmax_2024.nc'
 
     # Extract variable name and units from the first file
-    ds = xr.open_dataset(tmax_file)
-    print('File opened:', tmax_file)
-    temp_var = list(ds.data_vars)[0]  # First variable assumed to be 'tmax'
-    units = ds[temp_var].attrs.get('units', '').lower()
-    ds.close()
+    with xr.open_dataset(tmax_file) as ds:
+        tmax_varnm = [v for v in ds.data_vars if v not in ('lat', 'lon', 'time', 'time_bnds','height')][0]
+        print(f"📌Detected tmax variable: {tmax_varnm}")
 
-    # Adjust if units are in Kelvin
-    unit_correction = "-273.15" if 'k' in units else ""
+
     # splitting data as the command is failing
     chunk_size = 5 # lower the chunk size if you have memory issues
     # chunk_size = 40 # higher chunk size if you have enough memory
@@ -116,8 +113,9 @@ def process_dgdh(product, model_folder_path, fpath_CI,
             except:
                 print('file does not exist')
             # Expression with threshold adjustment
-            expr = f"DGDH{thr}=max(tmax-{thr},0)"
-
+            # expr = f"DGDH{thr}=max({tmax_varnm}-{thr},0)"
+            expr = f"DGDH{thr}=({tmax_varnm}-{thr})>0 ? ({tmax_varnm}-{thr}) : 0"
+            
             cdo_command = ['cdo', '--no_history'] + [#general_metainfo_NRP + 
 
                 f'-setattribute,DGDH{thr}@long_name=Monthly days growing degree high (DGDH {thr}C)',
@@ -136,6 +134,10 @@ def process_dgdh(product, model_folder_path, fpath_CI,
 
         # Now merge chunk outputs into final output file
         final_output = os.path.join(fpath_CI, f"Monthly_Vars/DGDH{thr}_monthlycount.nc")
+        try:
+            os.remove(final_output)     
+        except FileNotFoundError:
+            print(f"Final output file {final_output} does not exist, continuing...")
         merge_command = ['cdo', 'mergetime'] + chunk_files + [final_output]
         print("Merging chunk files into final output:", " ".join(merge_command))
         subprocess.run(merge_command, check=True)
@@ -213,17 +215,17 @@ def process_ngdl_dgdl(product, model_folder_path, fpath_CI,
     ############### NGDL    ###############
     # Create Preliminary_vars and tmax folders
     if 'ssp245' in fpath_CI.lower():
-        print(f"⏩ Skipping ssp245 inside process_model_folder: {fpath_CI}")
+        print(f"Skipping ssp245 inside process_model_folder: {fpath_CI}")
         return    
     tmin_file = f"{fpath_CI}/Preliminary_vars/Tmin/Tmin_daily_{years[0]}_{end_base_year}.nc"  # change this to your folder
     # tmax_file =  '/lustre/orion/proj-shared/cli138/dr6/CMIP6-Downscaled-VIC/RegCM/ACCESS-CM2_ssp585_r1i1p1f1_RegCM_Daymet/tmax/ACCESS-CM2_ssp585_r1i1p1f1_RegCM_Daymet_VIC4_tmax_2024.nc'
 
     # Extract variable name and units from the first file
-    ds = xr.open_dataset(tmin_file)
-    temp_var = list(ds.data_vars)[0]  # First variable assumed to be 'tmax'
-    units = ds[temp_var].attrs.get('units', '').lower()
-    ds.close()
-    del ds
+    # Extract variable name and units from the first file
+    with xr.open_dataset(tmin_file) as ds:
+        temp_var = [v for v in ds.data_vars if v not in ('lat', 'lon', 'time', 'time_bnds','height')][0]
+        print(f"📌Detected tmax variable: {temp_var}")
+
     # Adjust if units are in Kelvin
     # splitting data as the command is failing
     chunk_size = 5 # lower the chunk size if you have memory issues
@@ -265,8 +267,8 @@ def process_ngdl_dgdl(product, model_folder_path, fpath_CI,
                 print(f"Chunk output file {chunk_output} does not exist, continuing...")
             chunk_files.append(chunk_output)
             # Expression with threshold adjustment
-            expr = f"NGDL{thr} = min(tmin - {thr}, 0)"
-
+            # expr = f"NGDL{thr}=min({temp_var}-{thr},0)"
+            expr = f"NGDL{thr}=({temp_var}-{thr})<0 ? ({temp_var}-{thr}) : 0"
             
             cdo_command = ['cdo', '--no_history'] + [#general_metainfo_NRP + 
             
@@ -290,22 +292,14 @@ def process_ngdl_dgdl(product, model_folder_path, fpath_CI,
             
         # Now merge chunk outputs into final output file
         final_output = os.path.join(fpath_CI, f"Monthly_Vars/NGDL{thr}_monthlycount.nc")
+        try:
+            os.remove(final_output)
+        except FileNotFoundError:
+            print(f"Final output file {final_output} does not exist, continuing...")
         merge_command = ['cdo', 'mergetime'] + chunk_files + [final_output]
         print("Merging chunk files into final output:", " ".join(merge_command))
         subprocess.run(merge_command, check=True)
         print(f"Final merged output for threshold {thr} saved to: {final_output}")
-        
-        # remove chunk files
-        if os.path.exists(temp_dir):
-            files = glob.glob(os.path.join(temp_dir, f'NGDL*.nc'))
-            for f in files:
-               os.remove(f)  # remove the first file
-            # os.rmdir(temp_dir)
-            # os.rmdir(temp_dir)
-            print(f"Removed all contents of {temp_dir} (folder kept)")
-        else:
-            print(f"Directory {temp_dir} does not exist.")
-
 
         # Delete large variables related to NGDL processing
         #del temp_var, units, unit_correction, chunk_size, years_chunks, temp_dir, chunk_files, chunk_output, expr, cdo_command, final_output, merge_command
@@ -313,44 +307,52 @@ def process_ngdl_dgdl(product, model_folder_path, fpath_CI,
         # Run garbage collection to free up memory
         gc.collect()
 
-        for thr in range(0, 5): 
-            input_file = f'{fpath_CI}/Monthly_Vars/NGDL{thr}_monthlycount.nc'.format(thr)
-            out_seas_path = f'{fpath_CI}/Seasonal_Vars/NGDL{thr}_season_avg.nc'.format(thr)
-            out_ann_path = f'{fpath_CI}/Annual_Vars/NGDL{thr}_ann_avg.nc'.format(thr)
-            out_mon_path = None
+    # remove chunk files
+    if os.path.exists(temp_dir):
+        files = glob.glob(os.path.join(temp_dir, f'NGDL*.nc'))
+        for f in files:
+            os.remove(f)  # remove the first file
+        # os.rmdir(temp_dir)
+        print(f"Removed all contents of {temp_dir}")
+    else:
+        print(f"Directory {temp_dir} does not exist.")
 
-            f_seasonal_annual_vars(in_file_path = input_file,
-                                    out_seas_path = out_seas_path, 
-                                    out_ann_path = out_ann_path, 
-                                    out_mon_path = out_mon_path,
-                                    product = product, 
-                                    input_intermediate = None, 
-                                    ci_index = 'Yes',
-                                    var_name = f'NGDL{thr}', 
-                                    general_metadata_info = general_metainfo_NRP,
-                                    unit_seas = 'days/season', # units are none if it is a climate index
-                                    unit_ann = 'days/year',# units are none if it is a climate index
-                                    unit_mon = None,
-                                    var_long_name_seas = f'Seasonal nights growing degree high (NGDL {thr}C))',
-                                    var_long_name_ann = f'Annual nights growing degree high (NGDL {thr}C)',    
-                                    var_long_name_mon = None,
-                                    description_ann = f"Annual average of NGDL{thr}C. NGDL at monthly scale is defiwhen minimum temperature is lower than threshold temperature of {thr}C. It indicates extreme nighttime cold stress for crop development.",
-                                    description_seas = f"Seasonal average of NGDL{thr}C. NGDL at monthly scale is the number of nights exceeding threshold temperature in a month (min(tmin-theta,0) where theta={thr}C). It indicates extreme nighttime cold stress for crop development.", 
-                                    description_mon =  None)
+    for thr in range(0, 5): 
+        input_file = f'{fpath_CI}/Monthly_Vars/NGDL{thr}_monthlycount.nc'.format(thr)
+        out_seas_path = f'{fpath_CI}/Seasonal_Vars/NGDL{thr}_season_avg.nc'.format(thr)
+        out_ann_path = f'{fpath_CI}/Annual_Vars/NGDL{thr}_ann_avg.nc'.format(thr)
+        out_mon_path = None
+
+        f_seasonal_annual_vars(in_file_path = input_file,
+                                out_seas_path = out_seas_path, 
+                                out_ann_path = out_ann_path, 
+                                out_mon_path = out_mon_path,
+                                product = product, 
+                                input_intermediate = None, 
+                                ci_index = 'Yes',
+                                var_name = f'NGDL{thr}', 
+                                general_metadata_info = general_metainfo_NRP,
+                                unit_seas = 'days/season', # units are none if it is a climate index
+                                unit_ann = 'days/year',# units are none if it is a climate index
+                                unit_mon = None,
+                                var_long_name_seas = f'Seasonal nights growing degree high (NGDL {thr}C))',
+                                var_long_name_ann = f'Annual nights growing degree high (NGDL {thr}C)',    
+                                var_long_name_mon = None,
+                                description_ann = f"Annual average of NGDL{thr}C. NGDL at monthly scale is defiwhen minimum temperature is lower than threshold temperature of {thr}C. It indicates extreme nighttime cold stress for crop development.",
+                                description_seas = f"Seasonal average of NGDL{thr}C. NGDL at monthly scale is the number of nights exceeding threshold temperature in a month (min(tmin-theta,0) where theta={thr}C). It indicates extreme nighttime cold stress for crop development.", 
+                                description_mon =  None)
             
+    
     ############### DGDL    ###############
         
     tmax_file = f"{fpath_CI}/Preliminary_vars/Tmax/Tmax_daily_{years[0]}_{end_base_year}.nc"  # change this to your folder
     # tmax_file =  '/lustre/orion/proj-shared/cli138/dr6/CMIP6-Downscaled-VIC/RegCM/ACCESS-CM2_ssp585_r1i1p1f1_RegCM_Daymet/tmax/ACCESS-CM2_ssp585_r1i1p1f1_RegCM_Daymet_VIC4_tmax_2024.nc'
 
     # Extract variable name and units from the first file
-    ds = xr.open_dataset(tmax_file)
-    temp_var = list(ds.data_vars)[0]  # First variable assumed to be 'tmax'
-    units = ds[temp_var].attrs.get('units', '').lower()
-    ds.close()
-    del ds
+    with xr.open_dataset(tmax_file) as ds:
+        temp_var = [v for v in ds.data_vars if v not in ('lat', 'lon', 'time', 'time_bnds','height')][0]
+        print(f"📌Detected tmax variable: {temp_var}")
     # Adjust if units are in Kelvin
-    unit_correction = "-273.15" if 'k' in units else ""
     # splitting data as the command is failing
     chunk_size = 5 # lower the chunk size if you have memory issues
     # chunk_size = 40 # higher chunk size if you have enough memory
@@ -390,9 +392,9 @@ def process_ngdl_dgdl(product, model_folder_path, fpath_CI,
                 print(f"Chunk output file {chunk_output} does not exist, continuing...")
             chunk_files.append(chunk_output)
             # Expression with threshold adjustment
-            expr = f"DGDL{thr} = min(tmax - {thr}, 0)"
+            #expr = f"DGDL{thr}=min({temp_var}-{thr}, 0)"
+            expr = f"DGDL{thr}=({temp_var}-{thr})<0 ? ({temp_var}-{thr}) : 0"
 
-            
             cdo_command = ['cdo', '--no_history'] + [#general_metainfo_NRP + 
             
                 f'-setattribute,DGDL{thr}@long_name=Monthly days growing degree high (DGDL {thr}C),DGDL{thr}@units=days/month',
@@ -415,6 +417,10 @@ def process_ngdl_dgdl(product, model_folder_path, fpath_CI,
             
         # Now merge chunk outputs into final output file
         final_output = os.path.join(fpath_CI, f"Monthly_Vars/DGDL{thr}_monthlycount.nc")
+        try:
+            os.remove(final_output)
+        except FileNotFoundError:
+            print(f"Final output file {final_output} does not exist, continuing...")
         merge_command = ['cdo', 'mergetime'] + chunk_files + [final_output]
         print("Merging chunk files into final output:", " ".join(merge_command))
         subprocess.run(merge_command, check=True)
@@ -536,6 +542,8 @@ def process_prel_preh(product, model_folder_path, fpath_CI,
     print(years_chunks)
 
     thr = 2
+    expr = f"PREL=({ppt_varnm}-{thr})<0 ? ({ppt_varnm}-{thr}) : 0"
+
     chunk_files = []
     for start_year, end_year in years_chunks:
         # Build output file for this chunk
@@ -551,7 +559,8 @@ def process_prel_preh(product, model_folder_path, fpath_CI,
             f'-setattribute,Description=PREL captures drought stress. Daily precipitation is lower than 2 mm indicates low precipitation that would affect crop growth.',
             '-gtc,0',  # Greater than comparison
             '-abs',  # Absolute value
-            f"-expr,PREL = min({ppt_varnm} - {thr}, 0)", # Expression calculation
+            # f"-expr,PREL=min({ppt_varnm} - {thr}, 0)", # Expression calculation
+            f"-expr,{expr}",
             f'-selyear,{start_year}/{end_year}',
             ppt_file,  # Input file
             chunk_output # Output file
@@ -575,6 +584,30 @@ def process_prel_preh(product, model_folder_path, fpath_CI,
     else:
         print(f"Directory {temp_dir} does not exist.")
 
+
+    input_file = f'{fpath_CI}/Monthly_Vars/PREL_monthlycount.nc'
+    out_seas_path = f'{fpath_CI}/Seasonal_Vars/PREL_season_avg.nc'
+    out_ann_path = f'{fpath_CI}/Annual_Vars/PREL_ann_avg.nc'
+    out_mon_path = None
+
+    f_seasonal_annual_vars(in_file_path = input_file,
+                            out_seas_path = out_seas_path, 
+                            out_ann_path = out_ann_path, 
+                            out_mon_path = out_mon_path,
+                            product = product, 
+                            input_intermediate = None, 
+                            ci_index = 'Yes',
+                            var_name = 'PREL', 
+                            general_metadata_info = general_metainfo_NRP,
+                            unit_seas = 'days/season', # units are none if it is a climate index
+                            unit_ann = 'days/year',# units are none if it is a climate index
+                            unit_mon = None,
+                            var_long_name_seas = f'Seasonal precipitation high',
+                            var_long_name_ann = f'Annual precipitation high',    
+                            var_long_name_mon = None,
+                            description_ann = f"Annual average of PREL. PREH captures dry stress. Daily precipitation is less than 2 mm indicates low precipitation that would affect crop growth.",
+                            description_seas = f"Seasonal average of PREL. PREH captures dry stress. Daily precipitation is less than 2 mm indicates low precipitation that would affect crop growth.", 
+                            description_mon =  None)
     ############### PREH   ###############
     chunk_size = 5 # lower the chunk size if you have memory issues
     # chunk_size = 40 # higher chunk size if you have enough memory
@@ -599,6 +632,8 @@ def process_prel_preh(product, model_folder_path, fpath_CI,
     # === PREH} ===
     
     thr = 0.1
+    expr = f"PREH=({ppt_varnm}-{thr})>0 ? ({ppt_varnm}-{thr}) : 0"
+
     chunk_files = []
     for start_year, end_year in years_chunks:
         # Build output file for this chunk
@@ -614,7 +649,8 @@ def process_prel_preh(product, model_folder_path, fpath_CI,
             f'-setattribute,Description=PREH captures wet stress. Daily precipitation is higher than 0.1 mm indicates high precipitation that would affect crop growth.',
             '-gtc,0',  # Greater than comparison
             '-abs',  # Absolute value
-            f"-expr,PREH = max({ppt_varnm} - {thr}, 0)", # Expression calculation
+            # f"-expr,PREH=max({ppt_varnm} - {thr}, 0)", # Expression calculation
+            f"-expr,{expr}",
             f'-selyear,{start_year}/{end_year}',
             ppt_file,  # Input file
             chunk_output # Output file
@@ -812,7 +848,7 @@ def process_fd_sd(product, model_folder_path, fpath_CI,
             f'-setattribute,Description=Number of days in a month when the minimum temperature is below 0C.',
             '-gtc,0',  # Greater than comparison
             '-abs',  # Absolute value
-            f"-expr,FD = ({tmin_varnm}<0)", 
+            f"-expr,FD=({tmin_varnm}<0)", 
             f'-selyear,{start_year}/{end_year}',
             tmin_file ,
             chunk_output #f'{fpath_CI}/Monthly_Vars/FD_monthlycount.nc'
@@ -821,6 +857,10 @@ def process_fd_sd(product, model_folder_path, fpath_CI,
 
     # Now merge chunk outputs into final output file
     final_output = os.path.join(fpath_CI, f"Monthly_Vars/FD_monthlycount.nc")
+    try:
+        os.remove(final_output)
+    except FileNotFoundError:
+        print(f"file does not exist, continuing...")
     merge_command = ['cdo', 'mergetime'] + chunk_files + [final_output]
     print("Merging chunk files into final output:", " ".join(merge_command))
     subprocess.run(merge_command, check=True)
@@ -869,7 +909,7 @@ def process_fd_sd(product, model_folder_path, fpath_CI,
     chunk_files = []
     for start_year, end_year in years_chunks:
         # Build output file for this chunk
-        chunk_output = os.path.join(temp_dir, f"FD_monthlycount_{start_year}_{end_year}.nc")
+        chunk_output = os.path.join(temp_dir, f"SD_monthlycount_{start_year}_{end_year}.nc")
         try:
             os.remove(chunk_output)
         except FileNotFoundError:
@@ -880,28 +920,24 @@ def process_fd_sd(product, model_folder_path, fpath_CI,
             f'-setattribute,Description=Number of days in a month when the maximum temperature is above 25C.',
             '-gtc,0',  # Greater than comparison
             '-abs',  # Absolute value
-            f"-expr,SD = ({tmax_varnm}>25)", # Expression calculation
+            f"-expr,SD=({tmax_varnm}>25)", # Expression calculation
             f'-selyear,{start_year}/{end_year}',
             tmax_file,  # Input file
-            f'{fpath_CI}/Monthly_Vars/SD_monthlycount.nc' # Output file
+            chunk_output# Output file
         ]
 
         subprocess.run(cdo_command, check=True)
 
     final_output = os.path.join(fpath_CI, f"Monthly_Vars/SD_monthlycount.nc")
+    try:
+        os.remove(final_output)
+    except FileNotFoundError:
+        print(f"file does not exist, continuing...")
     merge_command = ['cdo', 'mergetime'] + chunk_files + [final_output]
     print("Merging chunk files into final output:", " ".join(merge_command))
     subprocess.run(merge_command, check=True)
 
-    if os.path.exists(temp_dir):
-        files = glob.glob(os.path.join(temp_dir, f'SD*.nc'))
-        for f in files:
-            os.remove(f)  # remove the first file
-        # os.rmdir(temp_dir)
-        print(f"Removed all contents of {temp_dir}")
-    else:
-        print(f"Directory {temp_dir} does not exist.")
-
+    
 
     input_file = f'{fpath_CI}/Monthly_Vars/SD_monthlycount.nc'
     out_seas_path = f'{fpath_CI}/Seasonal_Vars/SD_season_avg.nc' 
@@ -925,7 +961,15 @@ def process_fd_sd(product, model_folder_path, fpath_CI,
                             description_ann = f"Annual average of SD monthly count. Monthly SD is the number of days in a month when the maximum temperature is above 25C.",
                             description_seas = f"Seasonal average of SD monthly count. Monthly SD is the number of days in a month when the maximum temperature is above 25C.", 
                             description_mon =  None)
-    
+    if os.path.exists(temp_dir):
+        files = glob.glob(os.path.join(temp_dir, f'SD*.nc'))
+        for f in files:
+            os.remove(f)  # remove the first file
+        # os.rmdir(temp_dir)
+        print(f"Removed all contents of {temp_dir}")
+    else:
+        print(f"Directory {temp_dir} does not exist.")
+
 def process_hd_hn_cd_cn(product, model_folder_path, fpath_CI,
                             end_base_year =2023,
                             years = range(1980, 2024), 
@@ -1192,7 +1236,7 @@ def process_tn(product, model_folder_path, fpath_CI,
                 f'-setattribute,Description=Days when minimum temperature does not fall below 20 C.',
                 '-gtc,0',  # Greater than comparison
                 '-abs',  # Absolute value
-                f"-expr,TN = (tmin>20)", # Expression calculation
+                f"-expr,TN=(tmin>20)", # Expression calculation
                 f'-selyear,{years[0]}/{end_base_year}',
                 f"{fpath_CI}/Preliminary_vars/Tmin/Tmin_daily_{years[0]}_{end_base_year}.nc",    # Input file|
                 f'{fpath_CI}/Monthly_Vars/Tropical_Nights_monthlycount.nc' # Output file
@@ -1268,7 +1312,7 @@ def process_cei(product, model_folder_path, fpath_CI,
                 f'-setattribute,Description=Number of days in a month when precipitation is greater than 1mm.',
                 '-gtc,0',  # Greater than comparison
                 '-abs',  # Absolute value
-                f"-expr,ppt_gt_1mm = ({ppt_varnm}>1)", # Expression calculation
+                f"-expr,ppt_gt_1mm=({ppt_varnm}>1)", # Expression calculation
                 f'-selyear,{years[0]}/{end_base_year}',
                 ppt_file,  # Input file
                 f'{fpath_CI}/Monthly_Vars/CEI_PPT_gt1mm_monthlycount.nc' # Output file
@@ -1295,8 +1339,8 @@ def process_cei(product, model_folder_path, fpath_CI,
                             var_long_name_seas = f'Seasonal climate extreme index',
                             var_long_name_ann = f'Annual climate extreme index',    
                             var_long_name_mon = None,
-                            description_ann = f"Annual average of monthly climate extreme index (CEI). Here, CEI at monhtly scale is measured as the number of days in a month when precipitation is greater than 1mm.",
-                            description_seas = f"Seasonal average of monthly climate extreme index. Here, CEI at monhtly scale is measured as the number of days in a month when precipitation is greater than 1mm.",
+                            description_ann = f"Annual average of monthly climate extreme index (CEI).",# Here, CEI at monhtly scale is measured as the number of days in a month when precipitation is greater than 1mm.",
+                            description_seas = f"Seasonal average of monthly climate extreme index.", #Here, CEI at monhtly scale is measured as the number of days in a month when precipitation is greater than 1mm.",
                             description_mon =  None)
     ### less than 1mm CEI
     cdo_command = ['cdo', '--no_history', 'monsum'] + general_metainfo_NRP +[  # Monthly sum operation
@@ -1304,7 +1348,7 @@ def process_cei(product, model_folder_path, fpath_CI,
                 f'-setattribute,Description=Number of days in a month when precipitation is less than 1mm.',
                 '-gtc,0',  # Greater than comparison
                 '-abs',  # Absolute value
-                f"-expr,ppt_lt_1mm = ({ppt_varnm}<1)", # Expression calculation
+                f"-expr,ppt_lt_1mm=({ppt_varnm}<1)", # Expression calculation
                 f'-selyear,{years[0]}/{end_base_year}',
                 ppt_file, # Input file
                 f'{fpath_CI}/Monthly_Vars/CEI_PPT_lt1mm_monthlycount.nc' # Output file
@@ -1331,8 +1375,8 @@ def process_cei(product, model_folder_path, fpath_CI,
                             var_long_name_seas = f'Seasonal climate extreme index',
                             var_long_name_ann = f'Annual climate extreme index',    
                             var_long_name_mon = None,
-                            description_ann = f"Annual average of monthly climate extreme index (CEI). Here, CEI at monhtly scale is measured as the number of days in a month when precipitation is less than 1mm.",
-                            description_seas = f"Seasonal average of monthly climate extreme index. Here, CEI at monhtly scale is measured as the number of days in a month when precipitation is less than 1mm.",
+                            description_ann = f"Annual average of monthly climate extreme index (CEI).",#Here, CEI at monhtly scale is measured as the number of days in a month when precipitation is less than 1mm.",
+                            description_seas = f"Seasonal average of monthly climate extreme index.",# Here, CEI at monhtly scale is measured as the number of days in a month when precipitation is less than 1mm.",
                             description_mon =  None)
     
 
@@ -1395,11 +1439,11 @@ def process_gdd(product, model_folder_path, fpath_CI,
     temp_dir = f"{fpath_CI}/tmp"
     os.makedirs(temp_dir, exist_ok=True)
 
-    # Determine units (Kelvin or Celsius)
-    # ds = xr.open_dataset(tmean_file)
-    # temp_var = list(ds.data_vars)[0]
-    # units = ds[temp_var].attrs.get('units', '').lower()
-    # ds.close()
+    # remove chunk files
+    if os.path.exists(temp_dir):
+        files = glob.glob(os.path.join(temp_dir, f'GDD*.nc'))
+        for f in files:
+            os.remove(f)  # remove the first file
     # === 2. Identify tmax Variable Name ===
     with xr.open_dataset(tmean_file) as ds:
         tmean_varnm = [v for v in ds.data_vars if v not in ('lat', 'lon', 'time', 'time_bnds','height')][0]
@@ -1429,7 +1473,8 @@ def process_gdd(product, model_folder_path, fpath_CI,
                 print(f"Chunk output file {chunk_output} does not exist, continuing...")
             chunk_files.append(chunk_output)
 
-            expr = f"{varname}=max(0, {tmean_varnm} - {bt})"
+            # expr = f"{varname}=max(0,{tmean_varnm}-{bt})"
+            expr = f"{varname}=({tmean_varnm}-{bt})>0 ? ({tmean_varnm}-{bt}) : 0"
 
             cdo_command = ['cdo', '--no_history', 'monsum'] + general_metainfo_NRP + [ # Monthly sum operation
                 f'-setattribute,{varname}@long_name=Monthly growing degree days w/ base temperature {bt}C',
@@ -1529,8 +1574,8 @@ def process_cdd_hdd(product, model_folder_path, fpath_CI,
     tmean_file = f"{fpath_CI}/Preliminary_vars/Tmean/Tmean_daily_{years[0]}_{end_base_year}.nc"  # change this to your folder
     # === 2. Identify tmax Variable Name ===
     with xr.open_dataset(tmean_file) as ds:
-        tmeam_varnm = [v for v in ds.data_vars if v not in ('lat', 'lon', 'time', 'time_bnds','height')][0]
-    print(f"📌Detected tmax variable: {tmeam_varnm}")
+        tmean_varnm = [v for v in ds.data_vars if v not in ('lat', 'lon', 'time', 'time_bnds','height')][0]
+    print(f"📌Detected tmax variable: {tmean_varnm}")
 
     years_chunks = []
     chunk_size  = 5  # Define the chunk size
@@ -1549,7 +1594,7 @@ def process_cdd_hdd(product, model_folder_path, fpath_CI,
         files = glob.glob(os.path.join(temp_dir, f'CDD*.nc'))
         for f in files:
             os.remove(f) 
-
+    
     # Create temp directory for intermediate files
 
     try:
@@ -1568,13 +1613,15 @@ def process_cdd_hdd(product, model_folder_path, fpath_CI,
             print(f"Chunk output file {chunk_output} does not exist, continuing...")
         chunk_files.append(chunk_output)
         
+        expr_cdd = f"CDD=({tmean_varnm}-{thr})>0 ? ({tmean_varnm}-{thr}) : 0"
 
         cdo_command = ['cdo', '--no_history', 'monsum'] + general_metainfo_NRP + [  # Monthly sum operation
-        f'-setattribute,CDD@long_name=Monthly cooling degree days w/ threshold temperature {thr}C,CDD@units=days/month',
-        f'-setattribute,Description=CDD quantifies the energy requirements for residential cooling. It is defined as the number of degrees (in degree Celsius C) to be cooled above a given threshold.',
-        '-gtc,0',  # Greater than comparison
-        '-abs',  # Absolute value
-            f"-expr,CDD=max({tmeam_varnm}-{thr},0)", # Expression calculation
+            f'-setattribute,CDD@long_name=Monthly cooling degree days w/ threshold temperature {thr}C,CDD@units=days/month',
+            f'-setattribute,Description=CDD quantifies the energy requirements for residential cooling. It is defined as the number of degrees (in degree Celsius C) to be cooled above a given threshold.',
+            '-gtc,0',  # Greater than comparison
+            '-abs',  # Absolute value 
+            f"-expr,{expr_cdd}",  # Expression calculation           
+            # f"-expr,CDD=max({tmean_varnm}-{thr},0)", # Expression calculation
             f'-selyear,{start_year}/{end_year}',
             tmean_file, # Input file
             chunk_output
@@ -1583,23 +1630,18 @@ def process_cdd_hdd(product, model_folder_path, fpath_CI,
         print("Running CDO command for chunk:", " ".join(cdo_command))
         subprocess.run(cdo_command, check=True)
 
-        # Now merge chunk outputs into final output file
-        final_output = os.path.join(fpath_CI, f"Monthly_Vars/CDD_monthlycount.nc")
-        merge_command = ['cdo', 'mergetime'] + chunk_files + [final_output]
-        print("Merging chunk files into final output:", " ".join(merge_command))
-        subprocess.run(merge_command, check=True)
-        print(f"Final merged output for threshold {thr} saved to: {final_output}")
-        
-    # remove chunk files
-    if os.path.exists(temp_dir):
-        files = glob.glob(os.path.join(temp_dir, f'CDD*.nc'))
-        for f in files:
-            os.remove(f)  # remove the first file
-        # os.rmdir(temp_dir)
-        print(f"Removed all contents of {temp_dir}")
-    else:
-        print(f"Directory {temp_dir} does not exist.")
-
+    # Now merge chunk outputs into final output file
+    final_output = os.path.join(fpath_CI, f"Monthly_Vars/CDD_monthlycount.nc")
+    try:
+        os.remove(final_output)
+    except FileNotFoundError:
+        print(f"Final output file {final_output} does not exist, continuing...")
+    merge_command = ['cdo', 'mergetime'] + chunk_files + [final_output]
+    print("Merging chunk files into final output:", " ".join(merge_command))
+    subprocess.run(merge_command, check=True)
+    print(f"Final merged output for threshold {thr} saved to: {final_output}")
+    
+    
 
     input_file = f'{fpath_CI}/Monthly_Vars/CDD_monthlycount.nc'
     out_seas_path = f'{fpath_CI}/Seasonal_Vars/CDD_season_avg.nc'
@@ -1622,9 +1664,20 @@ def process_cdd_hdd(product, model_folder_path, fpath_CI,
                         description_ann = f"Annual average of monthly cooling degree days (CDD). CDD quantifies the energy requirements for residential cooling. It is defined as the number of degrees (in degree Celsius C) to be cooled above a given threshold.",
                         description_seas = f"Seasonal average of monthly cooling degree days (CDD). CDD quantifies the energy requirements for residential cooling. It is defined as the number of degrees (in degree Celsius C) to be cooled above a given threshold.",
                         description_mon =  None)
+    
+    # remove chunk files
+    if os.path.exists(temp_dir):
+        files = glob.glob(os.path.join(temp_dir, f'CDD*.nc'))
+        for f in files:
+            os.remove(f)  # remove the first file
+        # os.rmdir(temp_dir)
+        print(f"Removed all contents of {temp_dir}")
+    else:
+        print(f"Directory {temp_dir} does not exist.")
+
     #### heating degree days (HDD) ####
-    thr = 18.3
-    tmean_file = f"{fpath_CI}/Preliminary_vars/Tmean/Tmean_daily_{years[0]}_{end_base_year}.nc"  # change this to your folder
+    # thr = 18.3
+    # tmean_file = f"{fpath_CI}/Preliminary_vars/Tmean/Tmean_daily_{years[0]}_{end_base_year}.nc"  # change this to your folder
 
 
     years_chunks = []
@@ -1644,6 +1697,7 @@ def process_cdd_hdd(product, model_folder_path, fpath_CI,
         files = glob.glob(os.path.join(temp_dir, f'HDD*.nc'))
         for f in files:
             os.remove(f) 
+    
 
     # Create temp directory for intermediate files
 
@@ -1662,15 +1716,17 @@ def process_cdd_hdd(product, model_folder_path, fpath_CI,
         except FileNotFoundError:
             print(f"Chunk output file {chunk_output} does not exist, continuing...")
         chunk_files.append(chunk_output)
-        
+        expr = f"HDD=({thr}-{tmean_varnm})>0 ? ({thr}-{tmean_varnm}) : 0"
+
 
         cdo_command = ['cdo', '--no_history', 'monsum'] + general_metainfo_NRP + [  # Monthly sum operation
             f'-setattribute,HDD@long_name=Monthly heating degree days w/ threshold temperature {thr}C,HDD@units=days/month',
             f'-setattribute,Description=HDD quantifies the energy requirements for residential heating. Defined as the number of degrees (in degree Celsius C) to be heated below a given threshold.',
             '-gtc,0',  # Greater than comparison
             '-abs',  # Absolute value
-            f"-expr,HDD=max({thr}-{tmeam_varnm},0)", # Expression calculation
-            ## f'-selyear,{start_year}/{end_year}',
+            f'-expr,{expr}',
+            # f"-expr,HDD=max({thr}-{tmean_varnm},0)", # Expression calculation
+            f'-selyear,{start_year}/{end_year}',
             tmean_file, # Input file
             chunk_output
             ]
@@ -1678,37 +1734,18 @@ def process_cdd_hdd(product, model_folder_path, fpath_CI,
         print("Running CDO command for chunk:", " ".join(cdo_command))
         subprocess.run(cdo_command, check=True)
 
-        # Now merge chunk outputs into final output file
-        final_output = os.path.join(fpath_CI, f"Monthly_Vars/HDD_monthlycount.nc")
-        merge_command = ['cdo', 'mergetime'] + chunk_files + [final_output]
-        print("Merging chunk files into final output:", " ".join(merge_command))
-        subprocess.run(merge_command, check=True)
-        print(f"Final merged output for threshold {thr} saved to: {final_output}")
-        
-    # remove chunk files
-    if os.path.exists(temp_dir):
-        files = glob.glob(os.path.join(temp_dir, f'HDD*.nc'))
-        for f in files:
-            os.remove(f)  # remove the first file
-        # os.rmdir(temp_dir)
-        print(f"Removed all contents of {temp_dir}")
-    else:
-        print(f"Directory {temp_dir} does not exist.")
-
-    # cdo_command = ['cdo', '--no_history', 'monsum'] + general_metainfo_NRP + [  # Monthly sum operation
-    #         f'-setattribute,HDD@long_name=Monthly heating degree days w/ threshold temperature {thr}C,HDD@units=days/month',
-    #         f'-setattribute,Description=HDD quantifies the energy requirements for residential heating. Defined as the number of degrees (in degree Celsius C) to be heated below a given threshold.',
-    #         '-gtc,0',  # Greater than comparison
-    #         '-abs',  # Absolute value
-    #     f"-expr,HDD=max({thr}-tmean,0)", # Expression calculation
-    #     ## f'-selyear,{start_year}/{end_year}',
-    #     tmean_file, # Input file
-    #         f'{fpath_CI}/Monthly_Vars/HDD_monthlycount.nc' # Output file
-            
-    #     ]
-    subprocess.run(cdo_command, check=True)
-
-
+    # Now merge chunk outputs into final output file
+    final_output = os.path.join(fpath_CI, f"Monthly_Vars/HDD_monthlycount.nc")
+    try:
+        os.remove(final_output)
+    except FileNotFoundError:
+        print(f"Final output file {final_output} does not exist, continuing...")
+    merge_command = ['cdo', 'mergetime'] + chunk_files + [final_output]
+    print("Merging chunk files into final output:", " ".join(merge_command))
+    subprocess.run(merge_command, check=True)
+    print(f"Final merged output for threshold {thr} saved to: {final_output}")
+    
+    
     input_file = f'{fpath_CI}/Monthly_Vars/HDD_monthlycount.nc'
     out_seas_path = f'{fpath_CI}/Seasonal_Vars/HDD_season_avg.nc'
     out_ann_path = f'{fpath_CI}/Annual_Vars/HDD_ann_avg.nc' # if needed
@@ -1730,6 +1767,15 @@ def process_cdd_hdd(product, model_folder_path, fpath_CI,
                         description_ann = f"Annual average of monthly heating degree days (HDD). HDD quantifies the energy requirements for residential heating. Defined as the number of degrees (in degree Celsius C) to be heated below a given threshold.",
                         description_seas = f"Seasonal average of monthly heating degree days (HDD). HDD quantifies the energy requirements for residential heating. Defined as the number of degrees (in degree Celsius C) to be heated below a given threshold.",
                         description_mon =  None)
+    # remove chunk files
+    if os.path.exists(temp_dir):
+        files = glob.glob(os.path.join(temp_dir, f'HDD*.nc'))
+        for f in files:
+            os.remove(f)  # remove the first file
+        # os.rmdir(temp_dir)
+        print(f"Removed all contents of {temp_dir}")
+    else:
+        print(f"Directory {temp_dir} does not exist.")
 
 def process_pet(product, model_folder_path, fpath_CI,
                             end_base_year =2023,
@@ -1777,20 +1823,20 @@ def process_pet(product, model_folder_path, fpath_CI,
     print(os.path.exists(input_file))
     from pathlib import Path
 
-    cli_tool = str(Path("/ccs/home/sv_hpc/.conda/envs/index_env/bin/process_climate_indices").expanduser())
+    # cli_tool = str(Path("/ccs/home/sv_hpc/.conda/envs/index_env/bin/process_climate_indices").expanduser())
     # then use this
     # alternativey, this can be run on terminal:
     # process_climate_indices --index pet --periodicity monthly --netcdf_temp GCM/BCC-CSM2-MR_ssp585_r1i1p1f1/Preliminary_vars/Tmean/Tmean_monthlyavg_wUn
 #itnDimreorder_1980_2023.nc --var_name_temp tmean_avg --output_file_base GCM/BCC-CSM2-MR_ssp585_r1i1p1f1/Preliminary_vars/pet_tmp --multiprocessing all_but_one
-    command = [
-       cli_tool,
-        "--index", "pet",
-        "--periodicity", "monthly",
-        "--netcdf_temp", input_file,
-        "--var_name_temp", "tmean_avg",
-        "--output_file_base", output_file,
-        "--multiprocessing", "all_but_one"
-    ]
+    # command = [
+    #    cli_tool,
+    #     "--index", "pet",
+    #     "--periodicity", "monthly",
+    #     "--netcdf_temp", input_file,
+    #     "--var_name_temp", "tmean_avg",
+    #     "--output_file_base", output_file,
+    #     "--multiprocessing", "all_but_one"
+    # ]
     # the above command is run at process_climate_indices.py
     # result = subprocess.run(command, capture_output=True, text=True)
     # print("Return code:", result.returncode)
@@ -1799,6 +1845,24 @@ def process_pet(product, model_folder_path, fpath_CI,
     # the above process needs PET in lat, lon, time -- but we need in time, lat lon
     final_file = f'{fpath_CI}/Preliminary_vars/pet_tmp_pet_thornthwaite.nc'
     pet_tmp_out = f'{fpath_CI}/Monthly_Vars/Monthly_pet_thornthwaite_mm_tmp.nc'
+    try:
+        os.remove(pet_tmp_out)
+    except:
+        print('file not found')
+
+    # Get all files matching *.tmp
+    tmp_files = glob.glob('*.tmp')
+
+    if not tmp_files:
+        print("No .tmp files found.")
+    else:
+        for file in tmp_files:
+            try:
+                os.remove(file)
+                print(f"Deleted: {file}")
+            except Exception as e:
+                print(f"Failed to delete {file}: {e}")
+
     cmd = ['ncpdq', '-a', '-time,lat,lon',  final_file, pet_tmp_out]
     # Run the command
     try:
@@ -1821,7 +1885,8 @@ def process_pet(product, model_folder_path, fpath_CI,
             f'-setattribute,pet_thornthwaite@long_name=Monthly potential evapotranspiration,pet_thornthwaite@units=mm/month',
             f'-setattribute,Description=PET is the amount of water that would evaporate and transpire from a surface if there was enough water available. Estimated using Thornthwaite equation.',
             f"{fpath_CI}/Monthly_Vars/Monthly_pet_thornthwaite_mm_tmp1.nc", # Input file
-            f'{fpath_CI}/Monthly_Vars/PET_thornthwaite_monthly_avg.nc',#Monthly_wUnitnDimreorder_pet_thornthwaite.nc' # Output file
+            # f"{fpath_CI}/Monthly_Vars/Monthly_pet_thornthwaite_mm_tmp.nc", # Input file
+            f'{fpath_CI}/Monthly_Vars/PET_thornthwaite_monthly_avg.nc'#Monthly_wUnitnDimreorder_pet_thornthwaite.nc' # Output file
         ]
     subprocess.run(cdo_command, capture_output=True, text=True)
     # removing temporary files
@@ -1903,6 +1968,10 @@ def process_cmi(product, model_folder_path, fpath_CI,
     input_P = f'{fpath_CI}/Preliminary_vars/ppt/PPT_monthlyavg_{years[0]}_{end_base_year}.nc'
     input_PET = f'{fpath_CI}/Monthly_Vars/PET_thornthwaite_monthly_avg.nc'
     output_file = f'{fpath_CI}/Monthly_Vars/CMI_monthlyavg.nc'
+    try:
+        os.remove(output_file)
+    except FileNotFoundError:
+        print(f"Output file {output_file} does not exist, continuing...")
     # Assume the variable of interest is 'precip'. You can change 'precip' to your actual variable name.
     cdo_command = ['cdo', '--no_history']+general_metainfo_NRP + [ #'monmean',  # Monthly sum operation
             f'-setattribute,CMI@long_name=Monthly climate moisture index,CMI@units=days/month',
@@ -1947,6 +2016,7 @@ def process_prcp_index(product, model_folder_path, fpath_CI,
                             ipcc_period_nm = '1995_2014',
                             ipcc_period_yr = slice('1995','2014'),
                             ipcc_period_nm_meta = '1995-2014'):
+    cdo = Cdo()
     # for non reference period
     general_metainfo_NRP = [#'--no_history',
         '-setattribute,history=""',
@@ -1982,7 +2052,7 @@ def process_prcp_index(product, model_folder_path, fpath_CI,
             f'-setattribute,Description=Days in a month when precipitation is greater than 1 mm.',
             '-gtc,0',  # Greater than comparison
             '-abs',  # Absolute value
-            f"-expr,WD = ({ppt_varnm}>1)", # Expression calculation
+            f"-expr,WD=({ppt_varnm}>1)", # Expression calculation
             ppt_file,  # Input file
             f'{fpath_CI}/Monthly_Vars/Wet_days_monthlycount.nc' # Output file
 
@@ -2479,7 +2549,7 @@ def process_prcp_index(product, model_folder_path, fpath_CI,
                     output_file]
     subprocess.run(cdo_command)
 
-    ### annual max
+    # ### annual max
     input_file = f"{fpath_CI}/Preliminary_vars/ppt/PPT_daily_{years[0]}_{end_base_year}.nc" 
     # Calculate maximum in a year
     output_file=f"{fpath_CI}/Annual_Vars/Max_precipitation_annual_tmp.nc"
@@ -2517,7 +2587,7 @@ def process_prcp_index(product, model_folder_path, fpath_CI,
     threshold = 25
 
     # Create a mask for days with precipitation >= 25 mm
-    mask = cdo.gec(f"{threshold}", input=input_file, output="precip_mask.nc")
+    mask = cdo.gec(f"{threshold}", input=input_file, output=f"{fpath_CI}/Monthly_Vars/precip_mask.nc")
 
     # Calculate monthly count
     output_file = f"{fpath_CI}/Monthly_Vars/PPT_gt25mm_monthlycount_tmp.nc"
@@ -2561,7 +2631,7 @@ def process_prcp_index(product, model_folder_path, fpath_CI,
     ]
     subprocess.run(cdo_command)
     os.remove(output_file)
-    os.remove("precip_mask.nc")
+    os.remove(f"{fpath_CI}/Monthly_Vars/precip_mask.nc")
 
     ## Driest and wettest month
 
@@ -2713,23 +2783,23 @@ def process_spei(product, model_folder_path, fpath_CI,
 
     # Ensure the output directory exists
     os.makedirs(out_dir, exist_ok=True)
-    mn = ['4', '1','3']
-    for m in mn:
-        # Define the command and its arguments as a list
-        command = [
-            "process_climate_indices",
-            "--index", "spei",
-            "--periodicity", "monthly",
-            "--netcdf_precip", input_P,
-            "--var_name_precip", ppt_varnm,
-            "--netcdf_pet", input_PET,
-            "--var_name_pet", "pet_thornthwaite",
-            "--output_file_base", os.path.join(out_dir, product),
-            "--scales", f"{m}",#"1", "3", # 4 months is for Agriculture
-            "--calibration_start_year", f"{c_start_yr}",
-            "--calibration_end_year", f"{c_end_yr}",
-            "--multiprocessing", "single"
-        ]
+    # mn = ['4', '1','3']
+    # for m in mn:
+    #     # Define the command and its arguments as a list
+    #     command = [
+    #         "process_climate_indices",
+    #         "--index", "spei",
+    #         "--periodicity", "monthly",
+    #         "--netcdf_precip", input_P,
+    #         "--var_name_precip", ppt_varnm,
+    #         "--netcdf_pet", input_PET,
+    #         "--var_name_pet", "pet_thornthwaite",
+    #         "--output_file_base", os.path.join(out_dir, product),
+    #         "--scales", f"{m}",#"1", "3", # 4 months is for Agriculture
+    #         "--calibration_start_year", f"{c_start_yr}",
+    #         "--calibration_end_year", f"{c_end_yr}",
+    #         "--multiprocessing", "single"
+    #     ]
 
         # Run the command
         # try:
@@ -2741,7 +2811,10 @@ def process_spei(product, model_folder_path, fpath_CI,
         #     print("An error occurred while executing the command")
         #     print("Error output:", e.stderr)
     # Reshape the SPEI files
-    mn = ['01', '03','04']
+    mn = [#'01', 
+          '03',
+          #'04'
+          ]
     dist_m = ['gamma','pearson']
     out_dir = f"{fpath_CI}/Monthly_Vars/SPEI"
     ## checking if the reshaped_vars folder exists
@@ -2850,35 +2923,38 @@ def process_spi(product, model_folder_path, fpath_CI,
     # Ensure the output directory exists
     os.makedirs(out_dir, exist_ok=True)
 
-    mn = ['4','1','3']
-    for m in mn:
-        # Define the command and its arguments as a list
-        command = [
-            "process_climate_indices",
-            "--index", "spi",
-            "--periodicity", "monthly",
-            "--netcdf_precip", input_P,
-            "--var_name_precip", ppt_varnm,
-            "--output_file_base", os.path.join(out_dir, product),
-            "--scales", f"{m}",#"1", "3",
-            "--calibration_start_year", "19",
-            "--calibration_end_year", "2014",
-            "--multiprocessing", "single"
-        ]
+    # mn = ['4','1','3']
+    # for m in mn:
+    #     # Define the command and its arguments as a list
+    #     command = [
+    #         "process_climate_indices",
+    #         "--index", "spi",
+    #         "--periodicity", "monthly",
+    #         "--netcdf_precip", input_P,
+    #         "--var_name_precip", ppt_varnm,
+    #         "--output_file_base", os.path.join(out_dir, product),
+    #         "--scales", f"{m}",#"1", "3",
+    #         "--calibration_start_year", "19",
+    #         "--calibration_end_year", "2014",
+    #         "--multiprocessing", "single"
+    #     ]
 
-        # Run the command
-        try:
-            print(f'start: {m} months')
-            # Execute the command
-            # subprocess.run(command, check=True)
-            result = subprocess.run(command, check=True, capture_output=True, text=True)
-            print(f"Command executed successfully for {m} months")
-            print("Output:", result.stdout)
-        except subprocess.CalledProcessError as e:
-            print("An error occurred while executing the command")
-            print("Error output:", e.stderr)
+    #     # Run the command
+    #     try:
+    #         print(f'start: {m} months')
+    #         # Execute the command
+    #         # subprocess.run(command, check=True)
+    #         result = subprocess.run(command, check=True, capture_output=True, text=True)
+    #         print(f"Command executed successfully for {m} months")
+    #         print("Output:", result.stdout)
+    #     except subprocess.CalledProcessError as e:
+    #         print("An error occurred while executing the command")
+    #         print("Error output:", e.stderr)
     ### reshape the SPI files
-    mn = ['01','03','04']
+    mn = [#'01',
+          '03',
+          #'04'
+          ]
     dist_m = ['gamma','pearson']
     out_dir = f"{fpath_CI}/Monthly_Vars/SPI"
     ## checking if the reshaped_vars folder exists
@@ -2997,14 +3073,28 @@ def process_kbdi(product, model_folder_path, fpath_CI,
     ], check=True)
 
     # 3. Calculate 90th percentile
-    ds = xr.open_dataset(abs_nc)
-    varname = list(ds.data_vars)[0]  # or specify your variable
-    pctl = ds[varname].quantile(percentile/100, dim='time')
-    pctl.to_netcdf(pctl_nc)
-
+    with xr.open_dataset(abs_nc) as ds:
+        varname = [v for v in ds.data_vars if v not in ('lat', 'lon', 'time', 'time_bnds','height')][0]
+    print(f"📌Detected tmax variable: {varname}")
+    ds.close()
+    # ds = xr.open_dataset(abs_nc)
+    # # varname = list(ds.data_vars)[0]  # or specify your variable
+    # pctl = ds[varname].quantile(percentile/100, dim='time')
+    # pctl.to_netcdf(pctl_nc)
+    subprocess.run(['cdo', 'timmin', abs_nc, f'{directory}/timmin.nc'], check=True)
+    subprocess.run(['cdo', 'timmax', abs_nc, f'{directory}/timmax.nc'], check=True)
+    command_p = ['cdo',
+             f'timpctl,{percentile}',
+             abs_nc,
+             f'{directory}/timmin.nc',
+             f'{directory}/timmax.nc',
+             pctl_nc]
+    subprocess.run(command_p, check = True)
     # Optionally, remove intermediate files
     os.remove(refperiod_nc)
     os.remove(abs_nc)
+    os.remove(f'{directory}/timmin.nc')
+    os.remove(f'{directory}/timmax.nc')
 
     print(f"90th percentile file saved as: {pctl_nc}")
 
@@ -3016,7 +3106,7 @@ def process_kbdi(product, model_folder_path, fpath_CI,
     ds = xr.open_dataset(f'{directory}/kbdi_adj_{product}_{years[0]}_{end_base_year}_avg.nc')
 
     # Exclude 'time' and 'time_bnds'
-    varnames = [v for v in ds.data_vars if v not in ('time', 'time_bnds')]
+    varnames = [v for v in ds.data_vars if v not in ('lat', 'lon', 'time', 'time_bnds','height')]
     print(varnames[0]) 
     ds.close()
 
