@@ -13,23 +13,23 @@ def list_folder_names(path):
 
   folder_names.sort()  # Sort the folder names alphabetically
   return folder_names
-mdl_nm = ['SRCNN',  'SRGAN', 
-          'RegCM', 
-          'GCM'
-          ]
+# Set PATH_TO_SOURCE_DIRECTORY to the directory containing product/model folders.
+DATA_ROOT = Path(os.environ.get('PATH_TO_SOURCE_DIRECTORY', 'PATH_TO_SOURCE_DIRECTORY'))
+CLI_TOOL = os.environ.get('PROCESS_CLIMATE_INDICES', 'process_climate_indices')
+mdl_nm = ['PATH_TO_PRODUCT']  # Replace with the product folder name(s) to process.
 for mdl in mdl_nm:
-  folder_nm = list_folder_names(f'/lustre/orion/cli138/scratch/sv_hpc/GCM_CI/{mdl}')
+  folder_nm = list_folder_names(str(DATA_ROOT / mdl))
   for f in folder_nm:
     print(mdl, f)
-    cli_tool = str(Path("/ccs/home/sv_hpc/.conda/envs/index_env/bin/process_climate_indices").expanduser())
-    input_file = f'{mdl}/{f}/Preliminary_vars/Tmean/Tmean_monthlyavg_wUnitnDimreorder_1980_2023.nc'
-    output_file = f'{mdl}/{f}/Preliminary_vars/pet_tmp'
+    cli_tool = CLI_TOOL
+    input_file = str(DATA_ROOT / mdl / f / 'Preliminary_vars/Tmean/Tmean_monthlyavg_wUnitnDimreorder_PATH_TO_YEAR_RANGE.nc')
+    output_file = str(DATA_ROOT / mdl / f / 'Preliminary_vars/pet_tmp')
     if not os.path.exists(f'{output_file}_pet_thornthwaite.nc'):
       print('PET not found, calculating...')
       # then use this
       # alternativey, this can be run on terminal:
       # process_climate_indices --index pet --periodicity monthly --netcdf_temp GCM/BCC-CSM2-MR_ssp585_r1i1p1f1/Preliminary_vars/Tmean/Tmean_monthlyavg_wUn
-      #itnDimreorder_1980_2023.nc --var_name_temp tmean_avg --output_file_base GCM/BCC-CSM2-MR_ssp585_r1i1p1f1/Preliminary_vars/pet_tmp --multiprocessing all_but_one
+      #itnDimreorder_PATH_TO_YEAR_RANGE.nc --var_name_temp tmean_avg --output_file_base GCM/BCC-CSM2-MR_ssp585_r1i1p1f1/Preliminary_vars/pet_tmp --multiprocessing all_but_one
       command = [
           cli_tool,
           "--index", "pet",
@@ -43,11 +43,11 @@ for mdl in mdl_nm:
 
     # SPEI
 for mdl in mdl_nm:
-  folder_nm = list_folder_names(f'/lustre/orion/cli138/scratch/sv_hpc/GCM_CI/{mdl}')
+  folder_nm = list_folder_names(str(DATA_ROOT / mdl))
   for f in folder_nm:
-    cli_tool = str(Path("/ccs/home/sv_hpc/.conda/envs/index_env/bin/process_climate_indices").expanduser())
-    fpath_CI = f'{mdl}/{f}'
-    ppt_file = f"{fpath_CI}/Preliminary_vars/ppt/PPT_daily_1980_2023.nc"  # change this to your folder
+    cli_tool = CLI_TOOL
+    fpath_CI = str(DATA_ROOT / mdl / f)
+    ppt_file = f"{fpath_CI}/Preliminary_vars/ppt/PPT_daily_PATH_TO_YEAR_RANGE.nc"  # change this to your folder
 
     ds = xr.open_dataset(ppt_file)
     all_vars = list(ds.data_vars)
@@ -56,10 +56,10 @@ for mdl in mdl_nm:
     print("Variables excluding lat, lon, time:", ppt_varnm)
     ds.close()
 
-    input_P = f'{fpath_CI}/Preliminary_vars/ppt/PPT_monthlyavg_wUnitnDimreorder_1980_2023.nc'
+    input_P = f'{fpath_CI}/Preliminary_vars/ppt/PPT_monthlyavg_wUnitnDimreorder_PATH_TO_YEAR_RANGE.nc'
     input_PET = f'{fpath_CI}/Preliminary_vars/pet_tmp_pet_thornthwaite.nc'
 
-    monthly_mean_out = f"{fpath_CI}/Preliminary_vars/ppt/PPT_monthlyavg_1980_2023.nc"
+    monthly_mean_out = f"{fpath_CI}/Preliminary_vars/ppt/PPT_monthlyavg_PATH_TO_YEAR_RANGE.nc"
     if not os.path.exists(input_P):
       print('PPT not found, calculating...')
 
@@ -113,7 +113,7 @@ for mdl in mdl_nm:
 
     # Calculating SPI
   for mdl in mdl_nm:
-    folder_nm = list_folder_names(f'/lustre/orion/cli138/scratch/sv_hpc/GCM_CI/{mdl}')
+    folder_nm = list_folder_names(str(DATA_ROOT / mdl))
     for f in folder_nm:
       mn = ['4','1','3']
       out_dir = f"{fpath_CI}/Monthly_Vars/SPI"

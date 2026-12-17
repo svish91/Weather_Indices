@@ -1,4 +1,5 @@
 # Weather Indices workflow
+
 # Project Name
 
 > **Note:** This repository contains the official code developed as part of the publication: *"Vishwakarma S, Ashfaq M, Efroymson R, Thornton P (2026) Spatiotemporal shifts in composite weather stress across US croplands. Environmental Research Letters"* (https://iopscience.iop.org/article/10.1088/1748-9326/aead01).
@@ -19,101 +20,73 @@ If you use this code in your research, please cite our paper:
 }
 
 ```
-# Preliminary Vars preparation
-## Step 1
-These files needs to be processed first before developing weather indices:
-1. Tmean (needs Tmin and Tmax files)
-    Output files:
-     - a) Tmean at daily, monthly, annual, and seasonal scale for entire period and for IPCC reference period 1995-2014.
-     - b) 90th and 10th percentile of Tmean for reference period
-   
-   Code to use: ``preliminary_vars/f_tmean_vars_pv.py`` 
-   
-2. Tmin
-   Output files:
-    -  a) Tmin at daily, monthly, annual, and seasonal scale for entire period.
-    -  b) 90th and 10th percentile of Tmin using IPCC reference period 1995-2014.
 
-   Code to use: ``preliminary_vars/f_tmin_vars_pv.py`` 
+This repository contains preliminary-variable (PV) preparation scripts and index-calculation routines. The intended order is to prepare the required daily/monthly inputs first, then calculate selected indices from those products.
 
-3. Tmax
-   Output files:
-    - a) Tmax at daily, monthly, annual, and seasonal scale for entire period.
-    - b) 90th and 10th percentile of Tmax using IPCC reference period 1995-2014.
+> **Portability status:** the scripts are legacy workflow code and are not yet driven by one shared configuration. Before running them, replace the `PATH_TO_*` placeholders and review the year ranges, input layout, and reference-period arguments in the selected scripts. The repository currently does not provide a single command that runs all PV and index stages.
 
-   Code to use: ``preliminary_vars/f_tmax_vars_pv.py`` 
+## Repository layout
 
-4. Precipitation
-   input files: current version of code uses annual files 
-   Output files:
-     - a) ppt at daily, monthly, annual, and seasonal scale for entire period.
-     - b) 90th percentile of ppt using IPCC reference period 1995-2014.
-     - c) Monthly total ppt (required for total precipitation from extremes index)
-     - d) Monthly average ppt (required for SPEI and SPI). This also needs dimension change to lat,lon,time from time,lat,lon. For reference period also it is calculated.
-     - e) Annual average ppt for reference period (required for KBDI)
+- `preliminary_vars/`: preparation routines for Tmin, Tmax, Tmean, precipitation, DTR, PET, and KBDI.
+- `indices_development/f_developing_CI.py`: index calculation functions.
+- `preliminary_vars/process_climate_indices_pv.py`: PET/SPEI/SPI calls using the `process_climate_indices` command-line tool.
+- `environment.yml`: Python environment specification. Replace `PATH_TO_CONDA_ENVIRONMENT` with a local environment prefix, or remove the `prefix` line to let Conda choose its default environment location.
 
-   Code to use: ``preliminary_vars/f_ppt_vars_pv.py`` 
-   
-5. Diurnal temperature range -- requires Tmin and Tmax
+## Preliminary variables
 
-   - Output: DTR at daily scale and 90th percentile of DTR (based on IPCC reference period 1995-2014)
-   - Code to use: ``preliminary_vars/f_DTR_vars.py`` 
-    
-7. KBDI
-   - Key inputs required: PPT daily and Tmax daily
-   - Code to use: ``preliminary_vars/f_kbdi_vars_pv.py`` 
+Run only the PV routines required by the indices you plan to calculate. The main routines are:
 
-8. PET (these outputs from are required for PET SPEI later)
-   - Output: Monthly average tmean (in lat,lon,time and time,lat,lon dimesion), also this is estimated for reference period 
-   - Code to use: ``preliminary_vars/f_pet_vars_pv.py`` 
+| Variable | Function | Inputs and outputs |
+|---|---|---|
+| Tmin | `process_tmin_combined` in `preliminary_vars/f_tmin_pvars.py` | Daily Tmin inputs; produces daily and aggregated products plus reference thresholds. |
+| Tmax | `process_tmax_reference_data` in `preliminary_vars/f_tmax_pvars.py` | Daily Tmax inputs; produces daily and aggregated products plus reference thresholds. |
+| Tmean | `process_tmean_folder` in `preliminary_vars/f_tmean_pvars.py` | Tmin and Tmax; produces daily and aggregated mean-temperature products. |
+| Precipitation | `process_precipitation_inputs` in `preliminary_vars/f_ppt_pvars.py` | Daily or annual precipitation inputs, depending on the source layout; produces daily/monthly/aggregated products and a reference threshold. |
+| DTR | `f_calculate_dtr_and_percentile` in `preliminary_vars/f_DTR_pvars.py` | Tmin and Tmax; produces daily DTR and its reference threshold. |
+| PET | `process_pet_var` in `preliminary_vars/f_pet_pvars.py`, plus `process_climate_indices_pv.py` where applicable | Monthly Tmean-derived input and the `process_climate_indices` CLI. |
+| KBDI | `calculate_kbdi` in `preliminary_vars/f_kbdi_pvars.py` | Daily Tmax and precipitation inputs; creates KBDI products. |
 
-Note: - 1) need to be careful to check the units of the temperature and precipitation terms. The functions above takes care of that.
-      - 2) **The codes are mostly based on CDO and NCO commands, along with Xarray from python. See commands above subprocess to see what exactly code is executing.** 
-      
-The SPEI, PET amd SPI calculations use **process_climate_index** package https://climate-indices.readthedocs.io/en/latest/#spi-daily. This required monthly data and reshaped netcdf to lat, lon, time instead of time, lat, lon.  
+Check and convert temperature and precipitation units as required by the source data. The scripts use CDO, NCO, xarray, and `process_climate_indices`; the required external commands must be available in `PATH`.
 
-## Step 2
-Once indices at monthly scale are estimated using daily file, the monthly file is used to estimate annual and seasonal index.
-All these indices are within indices_development/f_developing_CI.py. The functions withing this code are used to estimate indices.
-Below is the nesting of functions 
-| S.No. | Index   | Input file required | Temporal scale | function to use |
-| ------------- | ------------- | ------------- | ------------- | ------------- |
-| 1. | DGDH (day growing degree high) | Tmax | daily |  ``process_dgdh`` |
-| 2. | NGDL (night growing degree low)  | Tmin | daily | ``process_ngdl_dgdl``|
-| 3. | DGDL (night growing degree low)  | Tmax | daily |  ``process_ngdl_dgdl``|
-| 4. | PREL (precipitation low)  | PPT | daily | ``process_prel_preh``|
-| 5. | PREH (precipitation high)  | PPT | daily |  ``process_prel_preh``|
-| 6. | DTR (precipitation high)  | DTR  | daily and 90th percentile | See Step 1 for the estimation of these variables. ``process_dtr``|
-| 7. | FD (frost days)  | Tmin  | daily |  ``process_fd_sd``|
-| 8. | SD (summer days)  | Tmax  | daily |  ``process_fd_sd``|
-| 9. | Hot days | Tmax  | daily and 90th percentile | ``process_hd_hn_cd_cn``|
-| 10. | Cold days | Tmax  | daily and 10th percentile | ``process_hd_hn_cd_cn``|
-| 11. | Hot nights | Tmin  | daily and 90th percentile | ``process_hd_hn_cd_cn`` |
-| 12. | Cold nights | Tmin  | daily and 10th percentile |  ``process_hd_hn_cd_cn``|
-| 13. | Tropical nights | Tmin  | daily | ``process_hd_hn_cd_cn``|
-| 14. | Climate extreme index| PPT   | daily | ``process_cei``|
-| 15. | Growing degree days (GDD)| Tmean   | daily | ``process_cei``|
-| 15. | Heating degree days (HDD)| Tmean   | daily | ``process_cei``|
-| 16. | Cooling degree days (CDD)| Tmean   | daily | ``process_cei``|
-| 17. | Potential evapotranspiration | pet_tmp_pet_thornthwaite var from process_climate_indices_pv.py    | monthly | first use ``process_climate_indices_pv.py`` for PET estimation and then use process_pet within ``indices_development/f_developing_CI.py`` |
-| 18. | Climate moisture index | monthly average ppt and pet from S.No. 17  | monthly | |
-| 19. | Precipitation related indices| PPT, 90th percentile of PPT  | daily | Wet days  |
-| 20. | Precipitation related indices| PPT, 90th percentile of PPT  | daily | Dry days  |
-| 21. | Precipitation related indices| PPT, 90th percentile of PPT, PPT monthly total | daily + monthly | PPT from extremes monthly ratio; ``process_prcp_index``|
-| 22. | Precipitation related indices| PPT | daily | Concecutive dry days (monthly, annual, and seasonal values consider each time period separately); ``process_prcp_index``| 
-| 23. | Precipitation related indices| PPT | daily | Concecutive wet days (monthly, annual, and seasonal values consider each time period separately); ``process_prcp_index``| 
-| 24. | Precipitation related indices| PPT | daily | Max precipitation in a month, year, and season (each time period is considered separately); ``process_prcp_index``|
-| 25. | Precipitation related indices| PPT | daily | PPT > 25 mm; ``process_prcp_index``|
-| 26. | Precipitation related indices| PPT monthly total | monthly | wettest month; ``process_prcp_index``|
-| 27. | Precipitation related indices| PPT monthly total | monthly | driest month; ``process_prcp_index``|
-| 28. | SPEI| PPT (4d in step 1) and PET (step 8)| monthly | ``process_spei`` (this can also be executed on terminal without code)|
-| 29. | SPI| PPT (4d in step 1) | monthly | ``process_spi``(this can also be executed on terminal without code)|
-| 30. | KBDI | PPT monthly total | monthly | ``process_kbdi``|
+## Index catalogue
 
+Index functions are in `indices_development/f_developing_CI.py`. Most routines derive monthly values from daily inputs, then create seasonal and annual summaries.
 
-If you need to run these codes, use environment.yml on your device ``conda env create -f environment.yml``
+| Index or family | Required preliminary inputs | Function |
+|---|---|---|
+| DGDH (thresholds 26–30 °C) | Tmax | `process_dgdh` |
+| NGDL and DGDL | Tmin and Tmax | `process_ngdl_dgdl` |
+| PREL and PREH | Precipitation | `process_prel_preh` |
+| DTR exceedance | DTR and DTR reference threshold | `process_dtr` |
+| Frost days (FD) and summer days (SD) | Tmin and Tmax | `process_fd_sd` |
+| Hot/cold days and hot/cold nights | Tmax/Tmin and 90th/10th percentile thresholds | `process_hd_hn_cd_cn` |
+| Tropical nights (TN) | Tmin | `process_tn` |
+| Climate extreme index (CEI) | Precipitation | `process_cei` |
+| Growing degree days (GDD) | Tmean | `process_gdd` |
+| Heating and cooling degree days (HDD/CDD) | Tmean | `process_cdd_hdd` |
+| PET | PET preliminary product | `process_pet` |
+| Climate moisture index (CMI) | Monthly precipitation and PET | `process_cmi` |
+| Precipitation extremes | Precipitation, its 90th percentile, and monthly precipitation totals as needed | `process_prcp_index` |
+| SPEI | Monthly precipitation and PET | `process_spei` |
+| SPI | Monthly precipitation | `process_spi` |
+| KBDI exceedance | Adjusted KBDI and its 90th percentile | `process_kbdi` |
 
+The precipitation-extremes routine includes wet and dry day counts, precipitation extremes and their ratio, consecutive dry/wet days, maximum precipitation over a period, days above 25 mm, and wettest/driest month calculations.
 
+## Reference periods and time ranges
 
- 
+Many PV and index functions accept `years`, `end_base_year`, `ipcc_start_date`, `ipcc_end_date`, `ipcc_period_nm`, `ipcc_period_yr`, and `ipcc_period_nm_meta` arguments. The default reference period in the legacy functions is 1995–2014. Set these arguments consistently in both PV and index calls when using another baseline. Projection calculations that use percentile thresholds need the corresponding historical threshold files.
 
+For projection SPI/SPEI calculations, the monthly precipitation series (and PET for SPEI) may need to include the historical period before calibration. This repository does not currently include a generic historical/projection merge utility; prepare the combined monthly inputs separately and verify that their time axes have no duplicate months.
+
+The repository’s PET/SPEI/SPI driver currently contains `PATH_TO_SOURCE_DIRECTORY`, `PATH_TO_PRODUCT`, and `PATH_TO_YEAR_RANGE` placeholders. Set those values to your source tree, product folder, and file-year label before running it. Set `PROCESS_CLIMATE_INDICES` if the CLI executable is not available as `process_climate_indices` on `PATH`.
+
+## Environment setup
+
+```bash
+# Edit environment.yml first if you want a custom Conda prefix.
+conda env create -f environment.yml
+conda activate <environment-name-or-prefix>
+```
+
+No site-specific source or output paths should be assumed. Set paths for your own data and output directories in the relevant script or wrapper before running calculations.

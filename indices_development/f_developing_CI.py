@@ -63,7 +63,7 @@ def process_dgdh(product, model_folder_path, fpath_CI,
         return
     ############### DGDH    ###############
     tmax_file = f"{fpath_CI}/Preliminary_vars/Tmax/Tmax_daily_{years[0]}_{end_base_year}.nc"  # change this to your folder
-    # tmax_file =  '/lustre/orion/proj-shared/cli138/dr6/CMIP6-Downscaled-VIC/RegCM/ACCESS-CM2_ssp585_r1i1p1f1_RegCM_Daymet/tmax/ACCESS-CM2_ssp585_r1i1p1f1_RegCM_Daymet_VIC4_tmax_2024.nc'
+    # tmax_file =  'PATH_TO_SOURCE_FILE'
 
     # Extract variable name and units from the first file
     with xr.open_dataset(tmax_file) as ds:
@@ -218,7 +218,7 @@ def process_ngdl_dgdl(product, model_folder_path, fpath_CI,
         print(f"Skipping ssp245 inside process_model_folder: {fpath_CI}")
         return    
     tmin_file = f"{fpath_CI}/Preliminary_vars/Tmin/Tmin_daily_{years[0]}_{end_base_year}.nc"  # change this to your folder
-    # tmax_file =  '/lustre/orion/proj-shared/cli138/dr6/CMIP6-Downscaled-VIC/RegCM/ACCESS-CM2_ssp585_r1i1p1f1_RegCM_Daymet/tmax/ACCESS-CM2_ssp585_r1i1p1f1_RegCM_Daymet_VIC4_tmax_2024.nc'
+    # tmax_file =  'PATH_TO_SOURCE_FILE'
 
     # Extract variable name and units from the first file
     # Extract variable name and units from the first file
@@ -346,7 +346,7 @@ def process_ngdl_dgdl(product, model_folder_path, fpath_CI,
     ############### DGDL    ###############
         
     tmax_file = f"{fpath_CI}/Preliminary_vars/Tmax/Tmax_daily_{years[0]}_{end_base_year}.nc"  # change this to your folder
-    # tmax_file =  '/lustre/orion/proj-shared/cli138/dr6/CMIP6-Downscaled-VIC/RegCM/ACCESS-CM2_ssp585_r1i1p1f1_RegCM_Daymet/tmax/ACCESS-CM2_ssp585_r1i1p1f1_RegCM_Daymet_VIC4_tmax_2024.nc'
+    # tmax_file =  'PATH_TO_SOURCE_FILE'
 
     # Extract variable name and units from the first file
     with xr.open_dataset(tmax_file) as ds:
@@ -1823,7 +1823,7 @@ def process_pet(product, model_folder_path, fpath_CI,
     print(os.path.exists(input_file))
     from pathlib import Path
 
-    # cli_tool = str(Path("/ccs/home/sv_hpc/.conda/envs/index_env/bin/process_climate_indices").expanduser())
+    # cli_tool = str(Path("PATH_TO_PROCESS_CLIMATE_INDICES").expanduser())
     # then use this
     # alternativey, this can be run on terminal:
     # process_climate_indices --index pet --periodicity monthly --netcdf_temp GCM/BCC-CSM2-MR_ssp585_r1i1p1f1/Preliminary_vars/Tmean/Tmean_monthlyavg_wUn

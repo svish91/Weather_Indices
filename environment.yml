@@ -399,4 +399,4 @@ dependencies:
     - tomlkit==0.13.3
     - trove-classifiers==2025.5.9.12
     - virtualenv==20.31.2
-prefix: /ccs/home/sv_hpc/.conda/envs/index_env
+prefix: PATH_TO_CONDA_ENVIRONMENT
