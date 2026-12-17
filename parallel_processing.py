@@ -49,23 +49,10 @@ def run_all_models_parallel(products, base_path, index_ranges, max_workers=5,
 # === Main script ===
 if __name__ == "__main__":
     ######## this path has GCM, RegCM, SRGAN, and SRCNN
-    base_path = '/lustre/orion/proj-shared/cli138/dr6/CMIP6-Downscaled-VIC'
-    ######### base path for LOCA2
-    # base_path = '/lustre/orion/proj-shared/cli138/dr6/ATLAS/Data/LOCA2/NAmer/NAmer'
-    ######### base path for NEX-GDDP
-    # base_path = "/lustre/orion/proj-shared/cli138/dr6/ATLAS/Data/NEX-GDDP"
-    ######## base path for ESDM - ESGF
-    # base_path = '/lustre/orion/proj-shared/cli138/srishtiv/Data_GCM/ESGF/DRCDP/CMIP6/NAM/TTU/STAR-ESDM-V1'
-    products = ['GCM',
-                'RegCM', 
-                 'SRGAN', 
-               'SRCNN',
-                #'LOCA2'
-                ]  # add your actual products here
-    index_ranges = {'GCM': range(0, 100),  # models index 0 to 9
-                   'RegCM': range(0, 100),  # models index 0 to 9
-       'SRGAN': range(0, 100),  # models index 6 to 27
-       'SRCNN': range(0, 100),  # example
+    base_path = 'PATH_TO_SOURCE_FILES'
+       products = ['DOWNSCALING_PRODUCT_NAME']  # add your actual products here
+    index_ranges = {
+       'DOWNSCALING_PRODUCT_NAME': range(0, 100),  # example
         # add your others...
     }
     run_all_models_parallel(products, base_path, index_ranges, max_workers=20, 
