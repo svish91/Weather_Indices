@@ -32,7 +32,7 @@ def run_all_models_parallel(products, base_path, index_ranges, max_workers=5,
                     #continue
                     print(f"Processing model folder: {model_folder}")
                     model_folder_path = os.path.join(product_path, model_folder)
-                    fpath_CI = f'/lustre/orion/cli138/scratch/sv_hpc/GCM_CI/{product}/{model_folder}'
+                    fpath_CI = f'{PATH}/{product}/{model_folder}'
                     # Submit the task to thread pool
                     task = executor.submit(process_tmean_folder, product, model_folder_path, fpath_CI,
                                         end_base_year=end_base_year)
