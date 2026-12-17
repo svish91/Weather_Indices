@@ -1,5 +1,24 @@
-# Climate Indices workflow
+# Weather Indices workflow
+# Project Name
 
+> **Note:** This repository contains the official code developed as part of the publication: *"Vishwakarma S, Ashfaq M, Efroymson R, Thornton P (2026) Spatiotemporal shifts in composite weather stress across US croplands. Environmental Research Letters"* (https://iopscience.iop.org/article/10.1088/1748-9326/aead01).
+
+---
+
+## Citation
+If you use this code in your research, please cite our paper:
+
+```bibtex
+@article{Vishwakarma_2026_aead01,
+  title     = {Spatiotemporal shifts in composite weather stress across US croplands},
+  author    = {Vishwakarma, Srishti and Ashfaq, Moetasim and Efroymson, Rebecca A. and Thornton, Peter E.},
+  journal   = {Environmental Research Letters},
+  year      = {2026},
+  doi       = {10.1088/1748-9326/aead01},
+  url       = {https://doi.org/10.1088/1748-9326/aead01}
+}
+
+```
 # Preliminary Vars preparation
 ## Step 1
 These files needs to be processed first before developing weather indices:
