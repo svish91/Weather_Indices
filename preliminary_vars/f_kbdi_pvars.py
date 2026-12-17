@@ -35,9 +35,6 @@ def calculate_kbdi(
     # create CDO object
     cdo = Cdo()
     # Create Preliminary_vars and Tmean folders
-    if 'ssp245' in fpath_CI.lower():
-        print(f"⏩ Skipping ssp245 inside process_model_folder: {fpath_CI}")
-        return
     try:
         # Create directories
         ini_dir = os.path.join(fpath_CI, 'Preliminary_vars', 'KBDI', 'ini_annual')

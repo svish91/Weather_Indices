@@ -46,22 +46,15 @@ def process_precipitation_inputs(
         '-setattribute,history=""',
         f'-setattribute,time-period={years[0]}-{end_base_year}',  # This removes the history
         f'-setattribute,source={product}:{model_folder}',
-        '-setattribute,project=Climate Atlas for the U.S. Southeast',
-        '-setattribute,institution=Oak Ridge National Laboratory',
-        '-setattribute,contact=Srishti Vishwakarma (vishwakarmas@ornl.gov) Moet Ashfaq (mashfaq@ornl.gov)']
+        '-setattribute,project=ARISE_ATLAS']
 
     # for reference period
     general_metainfo_ref_ipcc = [#'--no_history',
         '-setattribute,history=""',
         f'-setattribute,time-period={ipcc_period_nm_meta}',  
         f'-setattribute,source={product}:{model_folder}',
-        '-setattribute,project=Climate Atlas for the U.S. Southeast',
-        '-setattribute,institution=Oak Ridge National Laboratory',
-        '-setattribute,contact=Srishti Vishwakarma (vishwakarmas@ornl.gov) Moet Ashfaq (mashfaq@ornl.gov)']
+        '-setattribute,project=ARISE_ATLAS']
     # Create Preliminary_vars and Tmean folders
-    if 'ssp245' in fpath_CI.lower():
-        print(f"⏩ Skipping ssp245 inside process_model_folder: {fpath_CI}")
-        return
     try:
         print(f'{fpath_CI}/Preliminary_vars/ppt')
         os.makedirs(f'{fpath_CI}/Preliminary_vars/ppt', exist_ok=True)

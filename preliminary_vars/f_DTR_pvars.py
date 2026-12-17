@@ -24,18 +24,14 @@ def f_calculate_dtr_and_percentile(
         '-setattribute,history=""',
         f'-setattribute,time-period={years[0]}-{end_base_year}',  # This removes the history
         f'-setattribute,source={product}:{model_folder}',
-        '-setattribute,project=Climate Atlas for the U.S. Southeast',
-        '-setattribute,institution=Oak Ridge National Laboratory',
-        '-setattribute,contact=Srishti Vishwakarma (vishwakarmas@ornl.gov) Moet Ashfaq (mashfaq@ornl.gov)']
+        '-setattribute,project=ARISE_ATLAS']
 
     # for reference period
     general_metainfo_ref_ipcc = [#'--no_history',
         '-setattribute,history=""',
         f'-setattribute,time-period={ipcc_period_nm_meta}',  
         f'-setattribute,source={product}:{model_folder}',
-        '-setattribute,project=Climate Atlas for the U.S. Southeast',
-        '-setattribute,institution=Oak Ridge National Laboratory',
-        '-setattribute,contact=Srishti Vishwakarma (vishwakarmas@ornl.gov) Moet Ashfaq (mashfaq@ornl.gov)']
+        '-setattribute,project=ARISE_ATLAS']
 
     # File paths
     input_tmax = f"{fpath_CI}/Preliminary_vars/Tmax/Tmax_daily_{years[0]}_{end_base_year}.nc"

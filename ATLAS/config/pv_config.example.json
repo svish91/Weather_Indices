@@ -1,0 +1,29 @@
+{
+  "output_dir": "/PATH/TO/OUTPUT/MODEL",
+  "analysis": {
+    "start_year": 1980,
+    "end_year": 2023
+  },
+  "percentile_baseline": {
+    "start": "1995-01-01",
+    "end": "2014-12-31"
+  },
+  "inputs": {
+    "tmin": {
+      "paths": ["/PATH/TO/SOURCE/tmin_*.nc"],
+      "variable": "tasmin",
+      "units": "K"
+    },
+    "tmax": {
+      "paths": ["/PATH/TO/SOURCE/tmax_*.nc"],
+      "variable": "tasmax",
+      "units": "K"
+    },
+    "ppt": {
+      "paths": ["/PATH/TO/SOURCE/precip_*.nc"],
+      "variable": "pr",
+      "units": "kg m-2 s-1"
+    }
+  },
+  "historical_baseline_inputs": null
+}

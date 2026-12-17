@@ -1,149 +1,86 @@
-from pathlib import Path
-import subprocess
+"""CLI driver for SPI and SPEI preliminary products.
+
+Use a monthly precipitation-total NetCDF for SPI. SPEI also needs monthly PET.
+The script accepts explicit paths and periods; it does not scan product trees.
+"""
+
+from __future__ import annotations
+
+import argparse
 import os
+from pathlib import Path
+
+import subprocess
 import xarray as xr
 
-def list_folder_names(path):
-  """Lists the names of subfolders within the given path."""
-  folder_names = []
-  for item in os.listdir(path):
-    item_path = os.path.join(path, item)
-    if os.path.isdir(item_path):
-      folder_names.append(item)
-
-  folder_names.sort()  # Sort the folder names alphabetically
-  return folder_names
-# Set PATH_TO_SOURCE_DIRECTORY to the directory containing product/model folders.
-DATA_ROOT = Path(os.environ.get('PATH_TO_SOURCE_DIRECTORY', 'PATH_TO_SOURCE_DIRECTORY'))
-CLI_TOOL = os.environ.get('PROCESS_CLIMATE_INDICES', 'process_climate_indices')
-mdl_nm = ['PATH_TO_PRODUCT']  # Replace with the product folder name(s) to process.
-for mdl in mdl_nm:
-  folder_nm = list_folder_names(str(DATA_ROOT / mdl))
-  for f in folder_nm:
-    print(mdl, f)
-    cli_tool = CLI_TOOL
-    input_file = str(DATA_ROOT / mdl / f / 'Preliminary_vars/Tmean/Tmean_monthlyavg_wUnitnDimreorder_PATH_TO_YEAR_RANGE.nc')
-    output_file = str(DATA_ROOT / mdl / f / 'Preliminary_vars/pet_tmp')
-    if not os.path.exists(f'{output_file}_pet_thornthwaite.nc'):
-      print('PET not found, calculating...')
-      # then use this
-      # alternativey, this can be run on terminal:
-      # process_climate_indices --index pet --periodicity monthly --netcdf_temp GCM/BCC-CSM2-MR_ssp585_r1i1p1f1/Preliminary_vars/Tmean/Tmean_monthlyavg_wUn
-      #itnDimreorder_PATH_TO_YEAR_RANGE.nc --var_name_temp tmean_avg --output_file_base GCM/BCC-CSM2-MR_ssp585_r1i1p1f1/Preliminary_vars/pet_tmp --multiprocessing all_but_one
-      command = [
-          cli_tool,
-          "--index", "pet",
-          "--periodicity", "monthly",
-          "--netcdf_temp", input_file,
-          "--var_name_temp", "tmean_avg",
-          "--output_file_base", output_file,
-          "--multiprocessing", "all_but_one"
-      ]
-      result = subprocess.run(command, capture_output=True, text=True)
-
-    # SPEI
-for mdl in mdl_nm:
-  folder_nm = list_folder_names(str(DATA_ROOT / mdl))
-  for f in folder_nm:
-    cli_tool = CLI_TOOL
-    fpath_CI = str(DATA_ROOT / mdl / f)
-    ppt_file = f"{fpath_CI}/Preliminary_vars/ppt/PPT_daily_PATH_TO_YEAR_RANGE.nc"  # change this to your folder
-
-    ds = xr.open_dataset(ppt_file)
-    all_vars = list(ds.data_vars)
-    # exclude coordinate vars
-    ppt_varnm = [v for v in all_vars if v not in ('lat', 'lon', 'time', 'time_bnds','height')][0]
-    print("Variables excluding lat, lon, time:", ppt_varnm)
-    ds.close()
-
-    input_P = f'{fpath_CI}/Preliminary_vars/ppt/PPT_monthlyavg_wUnitnDimreorder_PATH_TO_YEAR_RANGE.nc'
-    input_PET = f'{fpath_CI}/Preliminary_vars/pet_tmp_pet_thornthwaite.nc'
-
-    monthly_mean_out = f"{fpath_CI}/Preliminary_vars/ppt/PPT_monthlyavg_PATH_TO_YEAR_RANGE.nc"
-    if not os.path.exists(input_P):
-      print('PPT not found, calculating...')
-
-      cmd = ['ncpdq', '-a', '-lat,lon,time',  monthly_mean_out, input_P]
-      # Run the command
-      try:
-          subprocess.run(cmd, check=True)
-          print("ncpdq command executed successfully.")
-      except subprocess.CalledProcessError as e:
-          print(f"Command failed with return code {e.returncode}")
-      except FileNotFoundError:
-          print("ncpdq not found. Make sure NCO is installed and in your PATH.")
+from f_spi_pvars import process_spi
+from f_spei_pvars import process_spei
 
 
-    product = mdl
-    out_dir = f"{fpath_CI}/Monthly_Vars/SPEI"
-    c_start_yr = 1995#int(ipcc_period_yr.start)
-    c_end_yr = 2024#int(ipcc_period_yr.stop)
-    print(f"Start year: {c_start_yr}, End year: {c_end_yr}")
+def main() -> int:
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--precip", help="Monthly precipitation-total NetCDF")
+    parser.add_argument("--precip-variable", default="ppt", help="Variable name in --precip")
+    parser.add_argument("--output-dir", required=True, help="Directory for SPI/SPEI outputs")
+    parser.add_argument("--pet", help="Monthly PET NetCDF (required for SPEI)")
+    parser.add_argument("--pet-variable", default="pet_thornthwaite")
+    parser.add_argument("--tmean", help="Monthly mean temperature NetCDF (for PET calculation)")
+    parser.add_argument("--tmean-variable", default="tmean_avg")
+    parser.add_argument("--index", choices=("pet", "spi", "spei", "both"), default="both")
+    parser.add_argument("--calibration-start-year", required=True, type=int)
+    parser.add_argument("--calibration-end-year", required=True, type=int)
+    parser.add_argument("--scales", nargs="+", type=int, default=(1, 3, 4))
+    parser.add_argument(
+        "--cli-tool",
+        default=os.environ.get("PROCESS_CLIMATE_INDICES", "process_climate_indices"),
+        help="CLI executable name or path",
+    )
+    parser.add_argument("--multiprocessing", default="all_but_one")
+    args = parser.parse_args()
 
-    # Ensure the output directory exists
-    os.makedirs(out_dir, exist_ok=True)
-    mn = ['4', '1','3']
-    for m in mn:
-        # Define the command and its arguments as a list
-        command = [
-            # "process_climate_indices",
-            cli_tool,
-            "--index", "spei",
-            "--periodicity", "monthly",
-            "--netcdf_precip", input_P,
-            "--var_name_precip", ppt_varnm,
-            "--netcdf_pet", input_PET,
-            "--var_name_pet", "pet_thornthwaite",
-            "--output_file_base", os.path.join(out_dir, product),
-            "--scales", f"{m}",#"1", "3", # 4 months is for Agriculture
-            "--calibration_start_year", f"{c_start_yr}",
-            "--calibration_end_year", f"{c_end_yr}",
-            "--multiprocessing", "all_but_one"
-        ]
+    out_root = Path(args.output_dir).expanduser()
+    pet_file = args.pet
+    needs_pet = args.index in {"pet", "spei", "both"}
+    if args.index == "pet" or (needs_pet and not pet_file):
+        if not args.tmean:
+            parser.error("Provide --pet, or provide --tmean to calculate PET")
+        tmean_path = Path(args.tmean).expanduser()
+        if not tmean_path.is_file():
+            parser.error(f"Tmean input does not exist: {tmean_path}")
+        with xr.open_dataset(tmean_path) as dataset:
+            if args.tmean_variable not in dataset.data_vars:
+                parser.error(f"Variable {args.tmean_variable!r} is not in {tmean_path}")
+        pet_dir = out_root / "PET"
+        pet_dir.mkdir(parents=True, exist_ok=True)
+        pet_base = pet_dir / "pet"
+        subprocess.run([
+            args.cli_tool, "--index", "pet", "--periodicity", "monthly",
+            "--netcdf_temp", str(tmean_path),
+            "--var_name_temp", args.tmean_variable,
+            "--output_file_base", str(pet_base),
+            "--multiprocessing", args.multiprocessing,
+        ], check=True)
+        pet_file = str(pet_base) + "_pet_thornthwaite.nc"
 
-        # Run the command
-        try:
-            print(f'start: {m} months')
-            result = subprocess.run(command, check=True, capture_output=True, text=True)
-            print("Command executed successfully")
-            print("Output:", result.stdout)
-        except subprocess.CalledProcessError as e:
-            print("An error occurred while executing the command")
-            print("Error output:", e.stderr)
+    needs_precip = args.index in {"spi", "spei", "both"}
+    if needs_precip and not args.precip:
+        parser.error("--precip is required for SPI and SPEI")
 
-    # Calculating SPI
-  for mdl in mdl_nm:
-    folder_nm = list_folder_names(str(DATA_ROOT / mdl))
-    for f in folder_nm:
-      mn = ['4','1','3']
-      out_dir = f"{fpath_CI}/Monthly_Vars/SPI"
-      # Ensure the output directory exists
-      os.makedirs(out_dir, exist_ok=True)
+    if args.index in {"spi", "both"}:
+        process_spi(
+            args.precip, out_root / "SPI", args.precip_variable,
+            args.calibration_start_year, args.calibration_end_year,
+            args.scales, args.cli_tool, args.multiprocessing,
+        )
+    if args.index in {"spei", "both"}:
+        process_spei(
+            args.precip, pet_file, out_root / "SPEI", args.precip_variable,
+            args.pet_variable, args.calibration_start_year,
+            args.calibration_end_year, args.scales, args.cli_tool,
+            args.multiprocessing,
+        )
+    return 0
 
-      for m in mn:
-          # Define the command and its arguments as a list
-          command = [
-              # "process_climate_indices",
-              cli_tool,
-              "--index", "spi",
-              "--periodicity", "monthly",
-              "--netcdf_precip", input_P,
-              "--var_name_precip", ppt_varnm,
-              "--output_file_base", os.path.join(out_dir, product),
-              "--scales", f"{m}",#"1", "3",
-              "--calibration_start_year", "19",
-              "--calibration_end_year", "2014",
-              "--multiprocessing", "all_but_one"
-          ]
 
-          # Run the command
-          try:
-              print(f'start: {m} months')
-              # Execute the command
-              # subprocess.run(command, check=True)
-              result = subprocess.run(command, check=True, capture_output=True, text=True)
-              print(f"Command executed successfully for {m} months")
-              print("Output:", result.stdout)
-          except subprocess.CalledProcessError as e:
-              print("An error occurred while executing the command")
-              print("Error output:", e.stderr)
+if __name__ == "__main__":
+    raise SystemExit(main())
