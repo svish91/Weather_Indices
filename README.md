@@ -4,6 +4,7 @@
 
 > **Note:** This repository contains the official code developed as part of the publication: *"Vishwakarma S, Ashfaq M, Efroymson R, Thornton P (2026) Spatiotemporal shifts in composite weather stress across US croplands. Environmental Research Letters"* (https://iopscience.iop.org/article/10.1088/1748-9326/aead01).
 
+ARISE: Atlas for Resilience in the Southeast; https://www.se-resilience.com/about
 ---
 
 ## Citation
